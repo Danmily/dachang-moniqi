@@ -28,4 +28,10 @@ python3 -m http.server 8000
 | `map.js` | 园区地图 |
 | `ui.js`、`style.css` | 界面 |
 
+## 微信小游戏版
+
+`minigame/dist` 可以直接导入微信开发者工具（选“小游戏”，填自己的 AppID）。它和网页版共用剧情和规则，改完根目录的源码后运行 `python3 minigame/build.py` 重新生成。上架流程见 [上架步骤](minigame/上架步骤.md)。
+
+## 其他
+
 存档保存在浏览器本地。“自己打字和 NPC 对话”依赖 claude.ai 的运行环境，在其他网址上会自动隐藏，其余玩法不受影响。

@@ -1,0 +1,13 @@
+{
+  "description": "对齐一下 小游戏",
+  "compileType": "game",
+  "appid": "touristappid",
+  "projectname": "duiqiyixia",
+  "setting": {
+    "urlCheck": true,
+    "es6": true,
+    "enhance": true,
+    "postcss": false,
+    "minified": true
+  }
+}

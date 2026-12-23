@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>小游戏本地模拟</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}canvas{display:block;touch-action:none}#cap{position:fixed;width:87px;height:32px;right:7px;border-radius:16px;background:#0005;border:1px solid #fff5;box-sizing:border-box;pointer-events:none}</style>
+<body><div id="cap"></div><script>
+// 用浏览器模拟游戏用到的 wx 接口，只供本地测试
+const L={},W=innerWidth,H=innerHeight,TOP=H>700?47:20;document.getElementById('cap').style.top=TOP+4+'px';let first=1;
+window.wx={getWindowInfo:()=>({windowWidth:W,windowHeight:H,pixelRatio:2,statusBarHeight:TOP,safeArea:{top:TOP,bottom:H-(H>700?34:0),left:0,right:W}}),getMenuButtonBoundingClientRect:()=>({left:W-94,right:W-7,top:TOP+4,bottom:TOP+36,width:87,height:32}),
+createCanvas(){const c=document.createElement('canvas');if(first){first=0;c.style.width=W+'px';c.style.height=H+'px';document.body.prepend(c)}return c},
+getStorageSync:k=>localStorage.getItem('wx_'+k)||'',setStorageSync:(k,v)=>localStorage.setItem('wx_'+k,v),removeStorageSync:k=>localStorage.removeItem('wx_'+k),
+onShow(){},onHide(){},showShareMenu(){},onShareAppMessage(f){wx._share=f},shareAppMessage(o){wx._shared=o}};
+for(const k of ['Start','Move','End','Cancel'])wx['onTouch'+k]=f=>L[k]=f;
+const ev=e=>({changedTouches:[{clientX:e.clientX,clientY:e.clientY,identifier:0}]});let dn=0;
+addEventListener('pointerdown',e=>{dn=1;L.Start(ev(e))});addEventListener('pointermove',e=>dn&&L.Move(ev(e)));addEventListener('pointerup',e=>{dn=0;L.End(ev(e))});
+window.tap=(x,y)=>{const e=ev({clientX:x,clientY:y});L.Start(e);L.End(e)};window.__TEST__=o=>window.G=o;
+</script><script src="../dist/game.js"></script></body></html>
