@@ -2,7 +2,7 @@
 // 界面层：把 engine 返回的场景画出来，并把玩家的选择交回去。
 {
   const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const KEY = 'duiqi_save_v1', AK = 'duiqi_ach_v1', store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 隐私模式下不存档 */ } }, del(k) { try { localStorage.removeItem(k); } catch { /* 同上 */ } } };
+  const KEY = 'duiqi_save_v1', AK = 'duiqi_ach_v1', BK = 'duiqi_best_v1', store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 隐私模式下不存档 */ } }, del(k) { try { localStorage.removeItem(k); } catch { /* 同上 */ } } };
   let cur = null, tab = 'act', last = null, sample = null, busy = null, ready = false, feed = [], popT = 0;
   const pickd = { co: 'zt', role: 'pm', bg: 'xz', look: 0, name: '' };
   const LOOKS = [{ h: 0, hc: '#2b2438', sk: '#f6cfae', gl: 1 }, { h: 2, hc: '#3a2420', sk: '#fbdac2', gl: 0 }, { h: 5, hc: '#1f1f28', sk: '#ecbd93', gl: 0 }, { h: 3, hc: '#2c1b3a', sk: '#fbdcc4', gl: 1 }, { h: 6, hc: '#5a2f28', sk: '#f5cfb0', gl: 0 }, { h: 1, hc: '#24242e', sk: '#dba67c', gl: 1 }];
@@ -44,7 +44,7 @@
   function hud() {
     const c = CO();
     $('#who').innerHTML = pic('me') + `<div><b>${esc(S.name)}</b><span>${c.n} ${ROLES[S.role].n}，${lvName(S.lvl)}</span></div>`;
-    $('#clock').innerHTML = `<b>${hm(S.min)}</b><span>${dateLabel()}，${S.day + 1}/8</span>`;
+    $('#clock').innerHTML = `<b>${hm(S.min)}</b><span>${dateLabel()}，第 ${dayNo()} 天</span>`;
     $('#stats').innerHTML = [['精力', S.en, S.en], ['心态', S.mind, S.mind], ['发量', S.hair, S.hair], ['信任', S.boss, S.boss], ['口碑', S.rep, S.rep], ['存款', S.cash.toFixed(1) + '万', S.cash]].map(([l, v, p]) => `<div class="st${p < 28 && l !== '存款' || p < 0 ? ' low' : ''}"><div><span>${l}</span><b>${typeof v === 'number' ? Math.round(v) : v}</b></div><i><u style="width:${Math.max(0, Math.min(100, p))}%"></u></i></div>`).join('');
     const a = c.start, z = 1440, X = m => (Math.min(m, z) - a) / (z - a) * 100;
     $('#cal').innerHTML = `<u style="width:${X(S.min)}%"></u>` + [12, 14, 16, 18, 20, 22].map(h => `<s style="left:${X(h * 60)}%">${h}</s>`).join('') + S.meet.map(m => `<em class="${m.done ? 'done' : ''}" style="left:${X(m.at)}%;width:${Math.max(3, X(m.at + m.d) - X(m.at) - 0.3)}%" title="${hm(m.at)} ${m.n}">${m.n}</em>`).join('');
@@ -110,7 +110,7 @@
     },
     me() {
       const w = WIND[S.wind];
-      return `<h2>小本本</h2><h3>战略风向</h3><p class="hint">${S.windKnown ? `「${w.a}」加「${w.c}」。${w.s}。` : '还不清楚，去茶水间打听。'}</p><h3>业务方的脾气</h3>` + BIZ.map(b => `<div class="ppl">${face(NPC[b])}<div><b>${NPC[b].n}</b>　<span>${NPC[b].t}</span><br><span>${S.know.includes(b) ? `吃${NPC[b].like.map(t => TAGS[t]).join('、')}，烦${TAGS[NPC[b].hate]}` : '还没摸清'}${S.fav[b] ? '，对你有好感' : ''}</span></div></div>`).join('') +
+      return `<h2>小本本</h2><div class="kr"><div><span>还剩多少自己</span><span>${S.hum}%</span></div>${pct(S.hum)}<p class="hint">入职第 ${dayNo()} 天。加班、说套话、违背本心都会磨掉人味。</p></div><h3>战略风向</h3><p class="hint">${S.windKnown ? `「${w.a}」加「${w.c}」。${w.s}。` : '还不清楚，去茶水间打听。'}</p><h3>业务方的脾气</h3>` + BIZ.map(b => `<div class="ppl">${face(NPC[b])}<div><b>${NPC[b].n}</b>　<span>${NPC[b].t}</span><br><span>${S.know.includes(b) ? `吃${NPC[b].like.map(t => TAGS[t]).join('、')}，烦${TAGS[NPC[b].hate]}` : '还没摸清'}${S.fav[b] ? '，对你有好感' : ''}</span></div></div>`).join('') +
         (S.team.length ? `<h3>你带的人</h3>${S.team.map(m => `<div class="kr"><div><span>${m.n}</span><span>士气 ${m.mo}</span></div>${pct(m.mo)}<p class="log">${m.tr}，能力 ${Math.round(m.sk * 100)}</p></div>`).join('')}` : '') +
         `<h3>最近发生的事</h3>${S.log.slice(0, 12).map(l => `<p class="log"><b>${l.h}</b>　${esc(l.t)}</p>`).join('')}<h3>成就</h3>${achGrid()}<div class="row"><button class="btn" data-m="how">玩法说明</button><button class="btn" data-m="reset">重新开始</button></div><p class="hint" style="margin-top:12px">每次自由活动时自动存档，存在这台设备的浏览器里。</p>`;
     }
@@ -133,11 +133,11 @@
     if (s.kind !== 'idea') h += `<div class="chs${one ? ' one' : ''}">${s.ch.map((c, i) => `<button class="ch" data-ch="${i}"><kbd>${i + 1}</kbd><span>${c.tag ? `<em>${c.tag}</em>` : ''}${esc(c.t)}${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</span></button>`).join('')}</div>`;
     if (s.free && sample) h += `<div class="free"><p>${s.kind === 'chat' ? '想说什么就说什么，后果自负。' : '不想选？自己组织语言，由 Claude 现场扮演对方。'}</p><form id="ff"><input id="say" maxlength="160" autocomplete="off" placeholder="输入你的话术" aria-label="输入你的话术"><button class="btn p">说</button></form><p id="fs" role="status"></p></div>`;
     const c = $('#card'); c.innerHTML = h; $('#dlg').hidden = false; c.scrollTop = 0; c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; c.focus({ preventScroll: true });
-    if (s.kind === 'end') { store.del(KEY); store.set(AK, [...new Set([...(store.get(AK) || []), ...S.ach])]); }
+    if (s.kind === 'end') { store.set(BK, Math.max(store.get(BK) || 0, s.days)); store.del(KEY); store.set(AK, [...new Set([...(store.get(AK) || []), ...S.ach])]); }
   }
   function endCard() {
-    const y = (S.cyc / 2 + (S.day + 1) / 16).toFixed(1), n = S.cnt;
-    return `<div class="dl"><div><b>${y} 年</b>${CO().n}在职</div><div><b>${lvName(S.lvl)}</b>最终职级</div><div><b>${S.cash.toFixed(1)} 万</b>存款</div><div><b>${n.meet || 0} 个</b>开过的会</div><div><b>${n.value || 0} 次</b>被问价值</div><div><b>${n.ship || 0} / ${(n.die || 0) + (n.ship || 0)}</b>项目落地</div><div><b>${n.reject || 0} 次</b>审批驳回</div><div><b>${n.coffee || 0} 杯</b>咖啡</div></div><p class="txt" style="margin-top:14px">${esc(cur.foot)}</p>${S.grades.length ? `<div class="chips">${S.grades.map((g, i) => `<span class="chip ${g > 2 ? 'g' : g < 2 ? 'b' : ''}">${cycLabel(i)} ${gradeName(g)}</span>`).join('')}</div>` : ''}<div class="row"><button class="btn y" data-m="copy">复制我的战绩</button></div>`;
+    const n = S.cnt;
+    return `<div class="dl"><div><b>${cur.days} 天</b>坚持了</div><div><b>${lvName(S.lvl)}</b>最终职级</div><div><b>${S.cash.toFixed(1)} 万</b>存款</div><div><b>${n.meet || 0} 个</b>开过的会</div><div><b>${n.value || 0} 次</b>被问价值</div><div><b>${n.ship || 0} / ${(n.die || 0) + (n.ship || 0)}</b>项目落地</div><div><b>${n.reject || 0} 次</b>审批驳回</div><div><b>${S.hum}%</b>剩余人味</div></div><p class="txt" style="margin-top:14px">${esc(cur.foot)}</p>${S.grades.length ? `<div class="chips">${S.grades.map((g, i) => `<span class="chip ${g > 2 ? 'g' : g < 2 ? 'b' : ''}">${cycLabel(i)} ${gradeName(g)}</span>`).join('')}</div>` : ''}<div class="row"><button class="btn y" data-m="copy">复制我的战绩</button></div>`;
   }
   const choose = i => { const c = cur?.ch[i]; if (c) handle(c.f()); };
 
@@ -172,16 +172,16 @@
     $('#badge').innerHTML = `<svg class="lan" viewBox="0 0 170 176"><path d="M20 0L76 150H94L150 0H126L85 118 44 0Z" fill="${c.c}"/><path d="M85 118L94 150H76Z" fill="#0000002e"/><rect x="72" y="146" width="26" height="22" rx="5" fill="#d8ddf2"/><rect x="78" y="160" width="14" height="14" rx="3" fill="#8d97c4"/></svg><div class="bd"><div class="top" style="background:${c.c}"><span>${c.n}</span></div>${face({ ...LOOKS[pickd.look], top: r.c }, 1, { lan: c.c }).replace('<svg', '<svg class="f"')}<b class="n">${esc(pickd.name || '小王')}</b><p>${r.n}，${c.lv[0]}</p><p>${c.city}，${b.n}，${b.age} 岁</p></div>`;
   }
   function form() {
-    const sv = store.get(KEY), O = (g, k, h) => `<button class="opt" role="radio" data-p="${g}" data-v="${k}" aria-checked="${pickd[g] === k}">${h}</button>`;
+    const best = store.get(BK), sv = store.get(KEY), O = (g, k, h) => `<button class="opt" role="radio" data-p="${g}" data-v="${k}" aria-checked="${pickd[g] === k}">${h}</button>`;
     $('#reg').innerHTML = (sv?.v === 1 ? `<section><button class="cta" data-m="cont">继续上班</button><p class="how" style="margin-top:8px">${esc(sv.name)}，${COS[sv.co].n}${ROLES[sv.role].n}，${COS[sv.co].lv[sv.lvl]}，第 ${sv.cyc + 1} 个半年</p></section>` : '') +
-      `<section><h2>去哪家</h2><div class="opts" role="radiogroup" aria-label="公司">${Object.entries(COS).map(([k, c]) => O('co', k, `<b>${c.n}</b><span>${c.d}</span><small>${c.perk}</small>`)).join('')}</div></section>` +
+      `${best ? `<p class="how" style="margin-bottom:18px">你的最长纪录：坚持了 ${best} 天。</p>` : ''}<section><h2>去哪家</h2><div class="opts" role="radiogroup" aria-label="公司">${Object.entries(COS).map(([k, c]) => O('co', k, `<b>${c.n}</b><span>${c.d}</span><small>${c.perk}</small>`)).join('')}</div></section>` +
       `<section><h2>做什么</h2><div class="opts" role="radiogroup" aria-label="岗位">${Object.entries(ROLES).map(([k, r]) => O('role', k, `<b>${r.n}</b><span>${r.d}</span><small>${r.perk}</small>`)).join('')}</div></section>` +
       `<section><h2>你是谁</h2><div class="opts t3" role="radiogroup" aria-label="背景">${Object.entries(BGS).map(([k, b]) => O('bg', k, `<b>${b.n}</b><span>${b.d}</span>`)).join('')}</div></section>` +
       `<section><h2>工牌照片和名字</h2><div class="looks" role="radiogroup" aria-label="形象">${LOOKS.map((l, i) => `<button role="radio" data-p="look" data-v="${i}" aria-checked="${pickd.look === i}" aria-label="形象 ${i + 1}">${face({ ...l, top: ROLES[pickd.role].c })}</button>`).join('')}</div><div class="row"><input id="name" maxlength="6" placeholder="小王" aria-label="名字" value="${esc(pickd.name)}"><button class="cta" data-m="new">领工牌，入职</button></div></section>` +
       `<section class="how"><h2>怎么玩</h2>${HOW}</section><section><h2>成就</h2>${achGrid()}</section><p class="how">公司、人物和情节都是虚构的讽刺创作，如有雷同，说明大家都一样。</p>`;
     badge();
   }
-  const HOW = '<ul><li>半年一个绩效周期，浓缩成 8 个关键工作日。每天在园区里走动、干活、开会、回消息，时间和精力都有限。</li><li>想拿高绩效要造增量：打听风向，回工位拼增量点，说服业务方，催权限，抢排期，开发，等数据。任何一步都可能黄掉。</li><li>每个业务方吃的话术不一样，去茶水间、食堂打听，能少挨很多骂。</li><li>绩效是强制排名。攒够两次 M+ 参加晋升答辩，升级后开始带人，也要给别人打低绩效。连续两次 M- 会被请进小会议室。</li><li>心态或发量归零会出事。准点下班有代价，不下班也有。</li><li>点地图或地名走路，方向键和 WASD 也行；对话里按数字键选择。</li></ul>';
+  const HOW = '<ul><li>半年一个绩效周期，浓缩成 8 个关键工作日。每天在园区里走动、干活、开会、回消息，时间和精力都有限。</li><li>想拿高绩效要造增量：打听风向，回工位拼增量点，说服业务方，催权限，抢排期，开发，等数据。任何一步都可能黄掉。</li><li>每个业务方吃的话术不一样，去茶水间、食堂打听，能少挨很多骂。</li><li>绩效是强制排名。攒够两次 M+ 参加晋升答辩，升级后开始带人，也要给别人打低绩效。连续两次 M- 会被请进小会议室。</li><li>心态或发量归零会出事。准点下班有代价，不下班也有。</li><li>前半年是试用期，要过 landing 沟通和转正答辩，过不了就得走。</li><li>你会一点点变得不像自己。任何时候都可以离职，看看你能坚持多少天。</li><li>点地图或地名走路，方向键和 WASD 也行；对话里按数字键选择。</li></ul>';
   function begin(save) {
     $('#start').hidden = true; $('#app').hidden = false; day = ''; last = null; tab = 'act';
     if (!ready) { World.init($('#map'), { arrive, zone(z) { S.loc = z; last = null; if (tab !== 'im') tab = 'act'; marks(); panel(); } }); ready = true; }
@@ -196,7 +196,7 @@
   onAch = id => { pop(`成就：${ACH[id][0]}`); store.set(AK, [...new Set([...(store.get(AK) || []), id])]); };
   function info(title, html) { cur = { ch: [{ t: '回去', f: () => null }] }; World.set({ lock: true }); $('#card').innerHTML = `<h2>${title}</h2>${html}`; $('#dlg').hidden = false; }
   async function copy() {
-    const n = S.cnt, t = `我在《对齐一下》里${CO().n}干了 ${(S.cyc / 2 + (S.day + 1) / 16).toFixed(1)} 年${ROLES[S.role].n}，结局是「${ENDS[S.over][0]}」。最高 ${lvName(S.lvl)}，绩效 ${S.grades.map(gradeName).join('、') || '没等到'}，开会 ${n.meet || 0} 个，被问价值 ${n.value || 0} 次，审批驳回 ${n.reject || 0} 次。`;
+    const n = S.cnt, t = `我在《大厂模拟器》的${CO().n}当${ROLES[S.role].n}，坚持了 ${dayNo()} 天，还剩 ${S.hum}% 的自己，结局是「${ENDS[S.over][0]}」。最高 ${lvName(S.lvl)}，绩效 ${S.grades.map(gradeName).join('、') || '没等到'}，开会 ${n.meet || 0} 个，被问价值 ${n.value || 0} 次，审批驳回 ${n.reject || 0} 次。`;
     try { await navigator.clipboard.writeText(t); pop('已复制'); } catch { pop('复制失败，可以截图保存'); }
   }
 

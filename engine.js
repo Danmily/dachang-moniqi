@@ -15,7 +15,7 @@ const CO = () => COS[S.co];
 const bossName = () => CO().boss[S.bossI % 4];
 const gradeName = i => CO().g[i];
 const lvName = l => CO().lv[l];
-const LAB = { en: '精力', mind: '心态', hair: '发量', boss: '老板信任', rep: '口碑', vis: '曝光', cash: '存款', kr2: '本职进度', val: '增量价值', work: '项目进度', team: '团队士气', t: '耗时' };
+const LAB = { en: '精力', mind: '心态', hair: '发量', boss: '老板信任', rep: '口碑', vis: '曝光', cash: '存款', hum: '人味', kr2: '本职进度', val: '增量价值', work: '项目进度', team: '团队士气', t: '耗时' };
 const npcName = id => id === 'boss' ? bossName() : id === 'hr' ? CO().hr : id === 'me' ? S.name : id === 'big' ? CO().big : NPC[id].n;
 const live = () => S.proj.filter(p => p.stage < 5);
 
@@ -37,6 +37,7 @@ function theDate(c = S.cyc, d = S.day) {
   while (t.getDay() % 6 === 0) t.setDate(t.getDate() + 1);
   return t;
 }
+const dayNo = () => Math.round((theDate() - theDate(0, 0)) / 864e5) + 1; // 入职第几天（自然日）
 function dateLabel() { const t = theDate(); return `${t.getMonth() + 1}月${t.getDate()}日 周${'日一二三四五六'[t.getDay()]}`; }
 const cycLabel = (c = S.cyc) => `${2027 + Math.floor(c / 2)} ${c % 2 ? '下' : '上'}半年`;
 const age = () => S.age + Math.floor(S.cyc / 2);
@@ -47,7 +48,7 @@ function newGame({ co, role, bg, name }) {
   const r = ROLES[role], b = BGS[bg];
   S = {
     v: 1, co, role, bg, name: name || '小王', lvl: 0, cyc: 0, day: 0, min: 600, loc: 'gate',
-    en: 100, mind: 72, hair: 85, boss: 45, rep: 42, vis: 8, cash: b.cash, kr2: 0, val: 0, ship: 0,
+    en: 100, mind: 72, hair: 85, hum: 100, boss: 45, rep: 42, vis: 8, cash: b.cash, kr2: 0, val: 0, ship: 0,
     goal: { k1: 2, k3: 70, amb: 0 }, proj: [], pid: 1, team: [], q: [], meet: [], im: [], spots: [], evAt: [], did: {}, seen: [], know: [], combo: [],
     wind: ri(0, WIND.length - 1), windKnown: 0, bossI: 0, bossAway: [], grades: [], mp: 0, pip: 0, cnt: {}, flags: {}, hunt: 0, bai: 0, fav: {},
     age: b.age, mul: 1, log: [], ach: [], over: null, enNext: 100, snap: null
@@ -64,6 +65,7 @@ function apply(e = {}) {
   const add = (k, v) => {
     if (!v) return;
     if (k === 'mind' && v < 0) v *= c === 'px' ? 1.2 : S.role === 'ux' ? 1.08 : 1;
+    if (k === 'mind' && v < 0 && c === 'ks') v *= 0.92;
     if (k === 'mind' && v > 0 && S.mind > 55) v *= S.mind > 75 ? 0.35 : 0.65;
     if (k === 'hair' && v < 0 && c === 'px') v *= 1.25;
     if (k === 'rep' && v > 0 && c === 'zt') v *= 1.2;
@@ -77,7 +79,7 @@ function apply(e = {}) {
     S[k] = k === 'cash' ? +(S[k] + v).toFixed(2) : ['val', 'kr2'].includes(k) ? Math.max(0, S[k] + v) : clamp(S[k] + v);
     chips.push({ k, l: LAB[k], v, s: k === 'cash' ? (v > 0 ? '+' : '') + (Math.abs(v) < 0.1 ? Math.round(v * 10000) + ' 元' : v + ' 万') : (v > 0 ? '+' : '') + v, good: v > 0 });
   };
-  for (const k of ['mind', 'en', 'hair', 'boss', 'rep', 'vis', 'kr2', 'val', 'cash']) add(k, e[k]);
+  for (const k of ['mind', 'en', 'hair', 'boss', 'rep', 'vis', 'kr2', 'val', 'cash', 'hum']) add(k, e[k]);
   if (e.work) {
     const p = S.proj.find(p => p.stage === 3);
     if (p) { p.work = clamp(p.work + e.work, 0, 200); chips.push({ k: 'work', l: '项目进度', s: (e.work > 0 ? '+' : '') + e.work, good: e.work > 0 }); }
@@ -140,8 +142,8 @@ function evScene(e, tag, after) {
 const MEETN = ['双周例会', '需求评审', '跨部门拉齐会', '项目周会', '数据复盘', 'OKR 对齐会', '方案评审', '风险同步会', '一页纸评审', '拉通会', '专项晨会', '闭门讨论', '站会（坐着开的）', 'AI 提效分享会', '会前沟通会', '关于减少会议的会'];
 function startDay() {
   const c = CO();
-  S.min = c.start; S.en = clamp(S.enNext); S.did = {}; S.mind = clamp(S.mind - 2, 1); S.vis = clamp(S.vis - 2); if (S.rep > 60) S.rep -= 1; if (S.boss < 42) S.boss += 1; S.loc = 'gate';
-  S.snap = { mind: S.mind, hair: S.hair, boss: S.boss, rep: S.rep, vis: S.vis, cash: S.cash, kr2: S.kr2, val: S.val, ship: S.ship };
+  S.min = c.start; S.en = clamp(S.enNext); S.did = {}; S.hum = clamp((S.hum == null ? 100 : S.hum) - (S.cyc || S.day ? 2 : 0)); S.mind = clamp(S.mind - 2, 1); S.vis = clamp(S.vis - 2); if (S.rep > 60) S.rep -= 1; if (S.boss < 42) S.boss += 1; S.loc = 'gate';
+  S.snap = { hum: S.hum, mind: S.mind, hair: S.hair, boss: S.boss, rep: S.rep, vis: S.vis, cash: S.cash, kr2: S.kr2, val: S.val, ship: S.ship };
   const slots = shuf([c.start + 30, 690, 840, 900, 960, 1020, 1110]).slice(0, 3 + (S.lvl > 1 ? 1 : 0) + (Math.random() < 0.4 ? 1 : 0)).sort((a, b) => a - b);
   S.meet = slots.map((at, i) => ({ at, d: Math.min(pick([45, 60, 60, 75]), (slots[i + 1] || 1440) - at), n: pick(MEETN), p: ri(5, 23) }));
   S.bossAway = shuf([10, 11, 12, 13, 14, 15, 16, 17, 18, 19]).slice(0, 4);
@@ -157,10 +159,11 @@ function startDay() {
     if (p.stage === 1) { const t = tickPerm(p, 0); if (t) S.q.push({ k: 'note', x: t }); }
     if (p.stage >= 2 && p.stage < 5 && !p.gone) {
       const first = !S.flags.gone && p.stage >= 3;
-      if (first || Math.random() < 0.13 - 0.045 * (p.rel || 0) + (S.co === 'mc' ? 0.03 : 0)) { p.gone = 1; S.flags.gone = 1; S.q.push({ k: 'fn', n: 'gone', p: p.id }); return; }
+      if (first || Math.random() < 0.13 - 0.045 * (p.rel || 0) + (S.co === 'mc' ? 0.03 : S.co === 'ks' ? 0.05 : 0)) { p.gone = 1; S.flags.gone = 1; S.q.push({ k: 'fn', n: 'gone', p: p.id }); return; }
     }
     if (p.stage === 4 && --p.wait <= 0) S.q.push({ k: 'fn', n: 'result', p: p.id });
   });
+  if (S.cyc === 0 && !S.flags.hop && [1, 2, 5].includes(S.day)) S.q.push({ k: 'fn', n: 'land' + { 1: 1, 2: 2, 5: 3 }[S.day] });
   if (S.day === 3) S.q.push({ k: 'fn', n: 'mid' });
   else if (S.day === 4) { const e = draw(EV.org, e => e.id !== 'o_wind' || S.co !== 'px'); S.q.push({ k: 'ev', id: e.id, tag: '组织' }); }
   else if (S.day === 6) S.q.push({ k: 'fn', n: 'self' });
@@ -170,6 +173,7 @@ function startDay() {
 
 // 核心推进：返回下一个必须处理的场景；null 表示自由活动
 function next() {
+  if (S.hum == null) S.hum = 100; // 旧存档
   if (S.over) return endScene();
   if (S.mind <= 0) return F.breakdown();
   if (S.hair <= 0) return F.hospital();
@@ -181,6 +185,7 @@ function next() {
     if (e.fx) orgFx(e.fx);
     return evScene(e, i.tag);
   }
+  const al = [86, 68, 48, 28, 10].findIndex((v, i) => S.hum <= v && i >= (S.flags.al || 0)); if (al >= 0) { S.flags.al = al + 1; return F.alien({ i: al }); }
   if (S.flags.go) { S.flags.go = 0; return goHome(); }
   const m = S.meet.find(m => !m.done && S.min >= m.at);
   if (m) { m.done = 1; return meetScene(m); }
@@ -243,7 +248,7 @@ function makeIdea(a, b, c) {
   const p = { id: S.pid++, a, b: b[0], c, npc: b[1], short: a + b[0], n: `以${a}为抓手，打透${b[0]}场景，撬动${c}`, st, val: 11 + st * 8, stage: 0, tries: 0, work: 0, rel: 0, day: S.day, cyc: S.cyc };
   S.proj.push(p); if (st === 5) ach('wind');
   const t = ['{boss}：“这个……你自己信吗？”但总比没有强，先写进文档。', '{boss}：“听着有点旧，先去跟业务聊聊，看人家要不要。”', '{boss}：“方向可以，先找业务方谈。谈不下来就是空中楼阁。”', '{boss} 坐直了一点：“这个有意思，抓紧推，别让隔壁组抢了。”', '{boss} 站了起来：“就是这个！这就是我一直想说的！”他从没说过，但是没关系。'][st - 1];
-  return { who: 'boss', mood: st > 3 ? 1 : st < 2 ? -1 : 0, title: '含金量 ' + '★'.repeat(st) + '☆'.repeat(5 - st), text: `「${p.n}」。${fmt(t)}接下来要去业务方区说服${NPC[p.npc].n}。`, chips: apply({ mind: st >= 4 ? 4 : st <= 1 ? -4 : 0 }), ch: cont('去约时间') };
+  return { who: 'boss', mood: st > 3 ? 1 : st < 2 ? -1 : 0, title: '含金量 ' + '★'.repeat(st) + '☆'.repeat(5 - st), text: `「${p.n}」。${fmt(t)}接下来要去业务方区说服${NPC[p.npc].n}。`, chips: apply({ mind: st >= 4 ? 4 : st <= 1 ? -4 : 0, hum: -2 }), ch: cont('去约时间') };
 }
 
 // ————— 说服业务方 —————
@@ -339,6 +344,47 @@ const F = {
     function a(t) {
       return { who: 'boss', title: '你的直属领导', text: `${t}然后你见到了${bossName()}。“来了啊，坐。我直接一点，咱们半年一次绩效，攒够两次${gradeName(3)}就能晋升，之后可以带人。但名额是固定的，你上去了，就有人下来。”`, ch: cont('明白了') };
     }
+  },
+  // ————— 试用期 landing（只在第一个半年） —————
+  land1() {
+    const k = (t, e) => () => res(t, e, { who: 'chen', title: 'Landing 计划' });
+    return { who: 'chen', tag: `入职第 ${dayNo()} 天`, title: 'Landing 计划', text: '导师小陈发来一份模板：30 天熟悉业务，60 天独立负责，90 天做出“超出预期的结果”。你问业务文档在哪儿，他说：“都在大家脑子里。”他自己上个月才转正。',
+      ch: [{ t: '每天约三个人聊，把业务问明白', sub: '费精力，但真的能懂', f: k('你问了十一个人同一个问题，得到了九种答案。但你大概知道谁说了算了。', { en: -18, rep: 5, know: 1, t: 60 }) },
+        { t: '先抢一个活干出来再说', sub: '老板喜欢，但容易踩坑', f: k('你接了个没人要的活。后来才知道，它没人要是有原因的。', { boss: 6, kr2: 8, mind: -8, en: -10 }) },
+        { t: '按模板认真填满 90 天计划', f: k('你写了四页，老板回了一个“👌”。你盯着那个表情研究了十分钟。', { vis: 5, hum: -3, t: 40 }) }] };
+  },
+  land2() {
+    const k = (t, e) => () => res(t, e, { who: 'boss', title: '试用期中期沟通' });
+    return { who: 'boss', mood: -1, tag: `入职第 ${dayNo()} 天`, title: '试用期中期沟通', text: `“来一个多月了，感觉怎么样？”你刚要开口，${bossName()}接着说：“我直说，你现在的节奏还是上一家的节奏，或者说，还是学生的节奏。我们这边，没有人会等你准备好。”`,
+      ch: [{ t: '“我会再加快。”', f: k('“不是快，是要有 sense。”你把“sense”记在本子上，画了两道线，还是不知道是什么。', { boss: 4, mind: -8, hum: -4 }) },
+        { t: '“能具体说说哪里不够吗？”', f: k('他想了一会儿：“就是一种感觉。”你被一种感觉评价了。', { boss: -2, mind: -4, hum: 2 }) },
+        { t: '“权限批了三周，我现在还打不开数据。”', f: k('“那你有没有主动去推动呢？”你推了，推了十一次。', { boss: -3, mind: -6, perm: 1 }) }] };
+  },
+  land3() {
+    const v = Math.min(110, S.kr2) * 0.3 + S.boss * 0.7 + S.rep * 0.4 + S.ship * 10 + live().length * 4, D = dayNo();
+    const go = add => {
+      if (v + add >= 84) { ach('land'); return res('答辩开了 25 分钟，其中 20 分钟在讨论另一个项目。最后有人想起来问：“对了，他转正没问题吧？”没人反对。你转正了，工牌带子的颜色变了，其他什么都没变。', { mind: 10, boss: 3 }, { who: 'boss', mood: 1, title: '恭喜转正' }); }
+      if (v + add >= 75 || Math.random() < 0.5) { S.flags.risk = 1; return res('“综合来看，还需要再观察一下。”试用期延长。{hr} 说这很常见，她安慰人的语速，和念通知的语速一样。', { mind: -14, boss: -4, hum: -4 }, { who: 'hr', mood: -1, title: '延长试用期' }); }
+      S.over = 'nolan'; return res('“你很优秀，只是和我们不太匹配。”从坐下到站起来，一共七分钟。你花了五轮面试进来，用了七分钟出去。', {}, { who: 'hr', mood: -1, title: '不予转正', btn: '交还工牌' });
+    };
+    return { who: 'boss', tag: `入职第 ${D} 天`, title: '转正答辩', text: `十五页 PPT，讲清楚你这 ${D} 天“带来了什么不可替代的价值”。台下坐着四个人，两个在回消息。`,
+      ch: [{ t: '实话实说：做了什么，卡在哪里', f: () => { S.hum = clamp(S.hum + 3); return go(0); } },
+        { t: '包装一下：把“参与”改成“主导”', sub: '更容易过，但你知道那不是真的', f: () => { S.hum = clamp(S.hum - 8); return go(8); } },
+        { t: '熬两个通宵把 PPT 做漂亮', sub: '发量和精力换把握', f: () => { apply({ hair: -8, en: -25, hum: -4 }); return go(10); } }] };
+  },
+
+  // ————— 异化：人味每掉一档，发生一件小事 —————
+  alien(q) {
+    const A = [
+      ['语言', 'mom', '妈妈问你过年回不回家，你打字：“这个我先对一下，晚点给你同步结论。”发出去之后你看了很久。她回：“好的，妈妈等你同步。”', '撤回，重新说一句人话', '你说：“想回，想吃你做的排骨。”她发来一条十几秒的语音，前面三秒没有声音。'],
+      ['名字', 'adm', '快递员让你签字，你写下的是工号。阿姨在旁边笑：“小伙子小姑娘，来的时候都有名字，过一阵就都没了。”', '划掉，写上自己的名字', '你的字有点生疏。那一笔写下去，你想起小学课本的封面。'],
+      ['时间', 'love', '大学室友结婚，请柬三个月前就发了。你看了一眼日历，那天有个“重要但不紧急”的会。你回：“太不巧了，那天有冲突。”他回：“没事，知道你忙。”你们以前睡上下铺。', '把那个会拒掉，去喝喜酒', '你到的时候刚好敬酒。他抱着你说：“我以为你不会来。”那个会后来也没开成。'],
+      ['感受', 'jie', '群里说老方被优化了，下周走。你脑子里第一个念头是：他手上的排期谁来接？第二个念头才是老方。中间隔了大概四秒。', '下楼找老方待一会儿', '老方说：“你能下来，挺好的。上次走的那个人，我也只想到了排期。”'],
+      ['镜子', 'me', '体检表上有一栏“兴趣爱好”。你想了五分钟，写了“复盘”。晚上刷牙时，镜子里的人用汇报的表情看着你，好像在等你说第一点。', '把手机关掉，出门走一晚', '你走了很远，路过一家琴行，才想起自己以前会弹吉他。手指按下去很疼，你按了很久。']
+    ][q.i];
+    return { who: A[1], mood: -1, tag: `异化：${A[0]}`, title: ['你开始说另一种话', '你忘了写自己的名字', '你没有空了', '你慢了四秒', '你不认识他'][q.i], text: A[2],
+      ch: [{ t: '没时间想这个，继续干活', f: () => res('你划走了通知。过两天就不会再为这种事停下来了，这叫成长，也叫适应。', { boss: 3, kr2: 5, mind: -2 }, { who: 'me', title: '继续' }) },
+        { t: A[3], f: () => res(A[4], { hum: 9, mind: 6, boss: -5, t: 30 }, { who: A[1], mood: 1, title: '停了一下' }) }] };
   },
   okr() {
     const L = S.lvl, k1 = [2, 2, 3, 3, 4][L], k3 = [70, 92, 130, 165, 205][L];
@@ -476,7 +522,7 @@ const F = {
     if (S.team.length < 2) return null;
     const M = S.team, low = i => () => {
       ach('lead'); const m = M[i]; m.mo = clamp(m.mo - 45); M.forEach(x => x !== m && (x.mo = clamp(x.mo + 6)));
-      return res(`你约了${m.n}单独谈。你说：“不是你不努力，是大家都很优秀。”话出口的时候你愣了一下，这句话你听过。${m.n}说：“好的，明白。”`, { mind: -12, boss: 3 }, { who: 'lu', mood: -1, title: '你成了那个说话的人' });
+      return res(`你约了${m.n}单独谈。你说：“不是你不努力，是大家都很优秀。”话出口的时候你愣了一下，这句话你听过。${m.n}说：“好的，明白。”`, { mind: -12, boss: 3, hum: -10 }, { who: 'lu', mood: -1, title: '你成了那个说话的人' });
     };
     return {
       who: 'hr', mood: 0, tag: '你的团队', title: '轮到你打分了', text: `“你们组分到一个${gradeName(3)}，但必须有一个${gradeName(1)}。今天六点前提交。”名单上每个名字你都认识，你知道谁刚生了孩子，谁背着房贷。`,
@@ -604,7 +650,7 @@ function actions(loc) {
       if (p.stage === 0) { p.carry = (p.carry || 0) + 35; return res('他打了个招呼：“对方会见你，但人家不欠我的，你好好讲。”下次说服起点大幅提高。', { boss: -6, t: 15 }, { who: 'boss', title: '借到一点力' }); }
       p.stage++; return res('他在群里 @ 了三个人，每人一个字：“推。”二十分钟后，推动了。你花三天没做到的事，他用了一个字。', { boss: -6, mind: -2, t: 15 }, { who: 'boss', title: '这就是权力' });
     }, no || (did.esc ? '今天已经求过一次' : ''));
-    add('表忠心', '“您昨晚转的那篇文章，我读了三遍。”', '10 分钟', () => { mark('kiss'); return light(pick(['“哪篇？”他忘了。但他很受用。', '你夸了他的新杯子。杯子是公司发的，你也有一个。', '他让你坐下，跟你聊了聊他对行业终局的判断。']), { boss: 4, mind: -4, t: 10 }); }, no || (did.kiss ? '今天已经说过了' : ''));
+    add('表忠心', '“您昨晚转的那篇文章，我读了三遍。”', '10 分钟', () => { mark('kiss'); return light(pick(['“哪篇？”他忘了。但他很受用。', '你夸了他的新杯子。杯子是公司发的，你也有一个。', '他让你坐下，跟你聊了聊他对行业终局的判断。']), { hum: -2, boss: 4, mind: -4, t: 10 }); }, no || (did.kiss ? '今天已经说过了' : ''));
     add('自由聊聊', '自己打字，由 Claude 扮演你的老板', '15 分钟', () => { mark('chat'); S.min += 15; return { kind: 'chat', who: 'boss', title: `和${bossName()}聊聊`, text: '他从屏幕后面抬起头：“有事？”', ch: cont('没事了'), free: { npc: 'boss', chat: 1, hist: [], apply: (line, reply, sc) => { const v = clamp(Math.round(sc / 6), -5, 5); return { boss: v, mind: v < 0 ? -3 : 2 }; } } }; }, no || (did.chat ? '今天聊过了' : ''));
     A.at(-1).ai = 1;
   }
@@ -639,7 +685,7 @@ function actions(loc) {
   }
   if (loc === 'wc') add('带薪如厕', '全公司唯一没有会议的房间', '15 分钟', () => { mark('wc'); if (count('wc') >= 8) ach('toilet'); return light(did.wc > 2 ? '腿麻了。隔壁那位从你来之前就在，还在刷短视频，外放。' : pick(['你算了一下，这 15 分钟值 38 块钱。', '门板上有人刻了四个字：“快跑，真的。”日期是 2019 年。', '你在这里想出了今天最好的点子，出去之后忘了。']), { mind: did.wc > 2 ? 1 : 5, en: 4, t: 15 }); }, use('wc', 4) ? '建议去看医生' : '');
   if (loc === 'stair') {
-    add('给家里打个电话', '不说工作的事', '15 分钟', () => { mark('call'); return light(pick(['“吃了没？”“吃了。”“累不累？”“不累。”四句话，三句是假的。', '你爸接的电话，说了三句就喊你妈。背景里有炒菜的声音。']), { mind: 9, t: 15 }); }, did.call ? '今天打过了' : '');
+    add('给家里打个电话', '不说工作的事', '15 分钟', () => { mark('call'); return light(pick(['“吃了没？”“吃了。”“累不累？”“不累。”四句话，三句是假的。', '你爸接的电话，说了三句就喊你妈。背景里有炒菜的声音。']), { mind: 9, hum: 1, t: 15 }); }, did.call ? '今天打过了' : '');
     add('坐一会儿', '什么都不想', '20 分钟', () => { mark('sit'); return light('声控灯灭了，你没有动，就在黑暗里坐着。过了一会儿楼上有人咳嗽，灯又亮了。', { mind: S.mind < 45 ? 9 : 4, en: 5, t: 20 }); }, use('sit', 2) ? '再坐就要被当成家具了' : '');
     if (S.hunt) add('电话面试', `跳槽进度 ${S.hunt}/4`, '45 分钟，精力 -10', () => {
       mark('itv'); if (Math.random() < 0.3) return res('面试官问：“你为什么想离开现在的公司？”你说想寻求更大的平台。头顶的声控灯灭了。对方说：“信号不太好？”', { t: 45, en: -10, mind: -3 }, { who: 'hunt', title: '这轮没过' });
@@ -650,13 +696,21 @@ function actions(loc) {
   if (loc === 'hr') {
     add('问问晋升标准', `目前 ${S.mp}/2 次${gradeName(3)}`, '10 分钟', () => light(`“累计两次${gradeName(3)}就可以参加答辩，一次${gradeName(4)}顶两次。连续两次${gradeName(1)}的话……我们就要聊聊别的了。”`, { t: 10 }));
     add('活水转岗', '换个老板，信任重置，项目清零', '30 分钟', () => { S.flags.move = S.cyc; return { who: 'hr', title: '内部活水', text: '“转岗需要现老板同意。你确定要让他知道吗？”', ch: [{ t: '确定', f: () => { S.bossI++; S.boss = 52; S.proj = []; S.team.forEach(m => m.mo = clamp(m.mo - 10)); return res('老老板说：“理解，祝好。”新老板说：“你来得正好，这里有个坑。”', { mind: 8, t: 30 }, { who: 'boss', title: '新团队，新的开始' }); } }, { t: '再想想', f: () => null }] }; }, S.cyc < 1 ? '入职满半年才能申请' : S.flags.move === S.cyc ? '这个周期已经转过' : '');
-    add('提离职', '想好了再点', '', () => ({ who: 'hr', title: '确定要离职吗', text: `“这么突然呀，是有什么不开心吗？”${CO().hr}一边说一边已经打开了离职流程，填到了第三步。`, ch: [{ t: '“确定。世界那么大。”', f: () => { S.over = S.cash >= 200 ? 'free' : 'quit'; return endScene(); } }, { t: '“……我开玩笑的。”', f: () => res('“吓死我了。”她把流程存为了草稿。', { boss: -4 }, { who: 'hr', title: '存为草稿' }) }] }));
+    add('提离职', '想好了再点', '', resign);
   }
   if (loc === 'gate') {
     add('下班', S.min < 1080 ? '现在走，全公司都会看见' : S.min < CO().leave ? '老板还没走' : '今天就到这儿吧', '结束今天', () => goHome());
     add('给大家买奶茶', '收买人心，明码标价', '15 分钟，260 元', () => { mark('milk'); return light('你拎着 14 杯奶茶上楼，今天所有人都记得你的名字。明天不一定。', { rep: 6, cash: -0.03, mind: 2, t: 15 }); }, did.milk ? '今天请过了' : '');
   }
+  if (loc !== 'hr') add('不干了，今天就离职', `你已经坚持了 ${dayNo()} 天`, '随时可以', resign);
   return A;
+}
+
+const WHY = [['太累了，想先睡一觉', '离职原因填的是“个人发展”，系统里没有“累了”这个选项。'], ['看不到这件事的意义', '离职面谈时你说了实话。对方在备注里写：缺乏驱动力。'], ['不想变成自己讨厌的样子', '你把工位收拾干净，只带走一盆绿萝。它在这里也没怎么长。'], ['有真正想做的事', '你在备忘录里翻到入职前写的那行字，它还在。']];
+function resign() {
+  return { who: 'hr', title: '确定要离职吗', text: `“这么突然呀，是有什么不开心吗？”${CO().hr}一边说一边已经打开了离职流程，填到了第三步。今天是你入职第 ${dayNo()} 天。`, ch: [
+    { t: '“确定。世界那么大。”', f: () => ({ who: 'hr', tag: '离职面谈', title: '为什么走', text: '“方便说一下原因吗？我们会认真改进的。”她的光标停在下拉菜单上。', ch: WHY.map(([t, r]) => ({ t, f: () => { S.why = r; S.over = S.cash >= 200 ? 'free' : 'quit'; return endScene(); } })) }) },
+    { t: '“……我开玩笑的。”', f: () => res('“吓死我了。”她把流程存为了草稿。', { boss: S.flags.joke === S.cyc ? 0 : (S.flags.joke = S.cyc, -4) }, { who: 'hr', title: '存为草稿' }) }] };
 }
 
 function offer() {
@@ -664,7 +718,7 @@ function offer() {
   return {
     who: 'hunt', mood: 1, title: `${c.n}发来 offer`, text: `“恭喜！${c.n}给到平级，总包涨 18%。对方希望尽快到岗，最好是昨天。”${c.d}`,
     ch: [
-      { t: `接，去${c.n}`, sub: '职级保留，其他从头来', f: () => { ach('hop'); S.co = to; S.mul *= 1.18; Object.assign(S, { boss: 50, rep: 40, vis: 10, mp: 0, pip: 0, proj: [], team: [], fav: {}, bai: 0, bossI: 0, meet: [], evAt: [], spots: [] }); if (S.lvl) for (let i = 0; i < S.lvl + 1; i++) addMember(); S.q = [{ k: 'fn', n: 'newCycle' }]; return res(`你交还了工牌，走出大门的时候回头看了一眼。两周后，你在${c.n}领到了新工牌，照片一样丑，会议一样多。`, { mind: 20, cash: 2 }, { who: 'me', title: '换个坑蹲' }); } },
+      { t: `接，去${c.n}`, sub: '职级保留，其他从头来', f: () => { ach('hop'); S.flags.hop = 1; S.co = to; S.mul *= 1.18; Object.assign(S, { boss: 50, rep: 40, vis: 10, mp: 0, pip: 0, proj: [], team: [], fav: {}, bai: 0, bossI: 0, meet: [], evAt: [], spots: [] }); if (S.lvl) for (let i = 0; i < S.lvl + 1; i++) addMember(); S.q = [{ k: 'fn', n: 'newCycle' }]; return res(`你交还了工牌，走出大门的时候回头看了一眼。两周后，你在${c.n}领到了新工牌，照片一样丑，会议一样多。`, { mind: 20, cash: 2 }, { who: 'me', title: '换个坑蹲' }); } },
       { t: `拿着 offer 去找${bossName()}谈`, f: () => Math.random() < S.boss / 110 ? (S.mul *= 1.1, res('他沉默良久：“我去给你争取。”一周后涨了 10%。从此你在他眼里，是一个会走的人。', { boss: -6, mind: 8 }, { who: 'boss', title: '涨薪了' })) : res('“那挺好的，恭喜你。”他站起来跟你握手。你说你还没决定，他说：“别耽误自己。”', { boss: -16, mind: -8 }, { who: 'boss', mood: -1, title: '玩脱了' }) },
       { t: '拒掉', f: () => res('“太可惜了，那我过两周再联系您。”她会的，每两周。', { mind: -2 }, { who: 'hunt', title: '下次一定' }) }]
   };
@@ -673,12 +727,12 @@ function offer() {
 // ————— 下班 —————
 function goHome(forced) {
   const m = Math.min(S.min, 1440), lv = CO().leave, un = S.im.filter(i => !i.done && i.at <= m).length, e = {}; let t;
-  if (forced) { t = '保安过来关灯，手电筒照到你：“还没走啊？”你合上电脑，电脑是烫的。'; Object.assign(e, { hair: -5, mind: -6, boss: 2 }); }
-  else if (m < 1080) { t = `你背着包走过${bossName()}的门口，他抬头看了一眼墙上的钟。`; Object.assign(e, { boss: -7, mind: 6, hair: 2 }); }
-  else if (m < 1140) { t = '天还没黑。你站在路边，一时不知道该去哪儿，你已经很久没有在这个时间下过班了。'; Object.assign(e, { boss: m < lv - 60 ? -4 : -2, mind: 7, hair: 2 }); ach('early'); }
-  else if (m < lv) { t = '你趁老板去开会的时候溜了，走的是消防通道。'; Object.assign(e, { boss: -1, mind: 4 }); }
-  else if (m < 1320) { t = '地铁上没有座位，一整车厢的人都低着头。你在玻璃里看见自己的脸。'; Object.assign(e, { mind: 1, hair: -1 }); }
-  else { t = '22 点后打车可以报销。司机问你：“今天这么早啊？”他昨天也接过你。'; Object.assign(e, { boss: 2, mind: -4, hair: -4 }); }
+  if (forced) { t = '保安过来关灯，手电筒照到你：“还没走啊？”你合上电脑，电脑是烫的。'; Object.assign(e, { hair: -5, mind: -6, boss: 2, hum: -5 }); }
+  else if (m < 1080) { t = `你背着包走过${bossName()}的门口，他抬头看了一眼墙上的钟。`; Object.assign(e, { boss: -7, mind: 6, hair: 2, hum: 3 }); }
+  else if (m < 1140) { t = '天还没黑。你站在路边，一时不知道该去哪儿，你已经很久没有在这个时间下过班了。'; Object.assign(e, { boss: m < lv - 60 ? -4 : -2, mind: 7, hair: 2, hum: 2 }); ach('early'); }
+  else if (m < lv) { t = '你趁老板去开会的时候溜了，走的是消防通道。'; Object.assign(e, { boss: -1, mind: 4, hum: 0 }); }
+  else if (m < 1320) { t = '地铁上没有座位，一整车厢的人都低着头。你在玻璃里看见自己的脸。'; Object.assign(e, { mind: 1, hair: -1, hum: -2 }); }
+  else { t = '22 点后打车可以报销。司机问你：“今天这么早啊？”他昨天也接过你。'; Object.assign(e, { boss: 2, mind: -4, hair: -4, hum: -4 }); }
   if (m >= 1320 && count('night') >= 6) ach('night');
   if (un) { t += `你有 ${un} 条消息没回，对方会记住的。`; e.rep = -un; }
   if (S.co === 'px') e.mind = (e.mind || 0) - 2;
@@ -688,7 +742,7 @@ function goHome(forced) {
   log('下班');
   return {
     kind: 'report', who: 'me', title: `${dateLabel()} 日报`, tag: hm(m) + ' 下班', text: t, chips,
-    rows: [['本职进度', D('kr2'), '%'], ['增量价值', D('val'), ' 万'], ['心态', D('mind'), ''], ['发量', D('hair'), ''], ['老板信任', D('boss'), ''], ['口碑', D('rep'), ''], ['曝光', D('vis'), '']],
+    rows: [['本职进度', D('kr2'), '%'], ['增量价值', D('val'), ' 万'], ['心态', D('mind'), ''], ['发量', D('hair'), ''], ['老板信任', D('boss'), ''], ['口碑', D('rep'), ''], ['曝光', D('vis'), ''], ['人味', +(S.hum - (sn.hum == null ? S.hum : sn.hum)), '']],
     ch: cont(S.day >= 7 ? '睡觉，等绩效' : '睡觉', () => { S.day++; if (S.day > 7) { S.day = 7; S.q = cycleQueue(); } else startDay(); return null; })
   };
 }
@@ -717,6 +771,7 @@ function layoff(why) {
   };
 }
 const ENDS = {
+  nolan: ['没能落地', '你把工牌放在桌上，绳子还是新的。楼下的面试等候区坐满了人，有个应届生在小声背自我介绍，和你当时背的差不多。', '不匹配是双向的，只是通知是单向的。'],
   laid: ['毕业', '你抱着纸箱走出大门，阳光很好，是周三下午两点的阳光，你已经好几年没见过了。阿杰在群里发了一个拥抱的表情，然后你被移出了群聊。', '电脑屏幕上的最后一条通知是：您有 1 条审批已通过。'],
   old: ['35 岁毕业典礼', '你把工牌放进抽屉，照片上的人眼里还有光。回家路上你打开招聘软件，年龄筛选的最后一档是“35 岁以下”。你关掉手机，先去菜市场买了条鱼。', '人的价值不由筛选框决定，只是筛选框还不知道。'],
   burn: ['我不干了', '某个普通的周二，会议开到一半，你站起来说：“我先走了。”大家以为你去接水。你坐地铁到了终点站，那里有一条河。你在河边坐到天黑，第二天交了离职。', '后来睡眠慢慢回来了。医生说，来得还不算晚。'],
@@ -725,7 +780,12 @@ const ENDS = {
   free: ['提前上岸', '你算了三遍，房贷还清，存款够花很久。你把离职信写成一句话：“我想去过一点没有 OKR 的日子。”它是你写过最短、也最被认真阅读的文档。', '第一个没有闹钟的早上，你还是七点半醒了。'],
   vp: ['你成了他们', '你有了独立办公室。凌晨 2:13，你往群里转了一篇文章，附言：“写得很好，大家都说说感想。”三分钟后，第一条回复来了：“收到，很受启发。”你忽然想起很多年前的一个早上。', '你把消息撤回了。然后又发了一遍。']
 };
+// 结局最后的话：写给还没入职的人
+function lesson() {
+  const n = S.cnt, h = S.hum == null ? 100 : S.hum;
+  return `你坚持了 ${dayNo()} 天，开了 ${n.meet || 0} 个会，被问了 ${n.value || 0} 次价值，22 点后下班 ${n.night || 0} 次。入职那天你是完整的自己，离开时还剩 ${h}%。\n` + (h >= 70 ? '你把自己带出来了。这比绩效难。' : h >= 40 ? '丢掉的那部分，要花一阵子才能找回来。' : '你适应得很好，好到差点认不出自己。') + '\n如果你正准备入职：先想清楚拿什么换什么，再给自己留一个随时能走的门。';
+}
 function endScene() {
-  const e = ENDS[S.over];
-  return { kind: 'end', who: 'me', title: e[0], text: e[1], foot: e[2], ch: cont('再活一次', () => 'restart') };
+  const e = ENDS[S.over]; if (S.hum >= 70 && dayNo() > 100) ach('self');
+  return { kind: 'end', who: 'me', title: e[0], text: (S.why ? S.why + '\n' : '') + e[1], foot: e[2] + '\n\n' + lesson(), days: dayNo(), ch: cont('再活一次', () => 'restart') };
 }

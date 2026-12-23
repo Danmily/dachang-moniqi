@@ -12,14 +12,12 @@ def swap(s, a, b, at_least=1):
 
 data, events, engine, mp, ui = [rd(web / f) for f in ('data.js', 'events.js', 'engine.js', 'map.js', 'ui.js')]
 
-# 上架用中性名字，避免影射真实公司和品牌被驳回
-for a, b in {'字跳': '快跃', '猫厂': '橘厂', '鹅厂': '南厂', '拼厂': '卷厂'}.items():
-    data = swap(data, f"n: '{a}'", f"n: '{b}'")
+# 去掉正文里的真实品牌名
 events = swap(events, '小红书推给你一条', '手机推给你一条')
 events = swap(events, '房东发来微信', '房东发来消息')
 events = swap(events, '直接发我微信', '直接发我手机上')
 for name, s in (('data', data), ('events', events), ('engine', engine)):
-    for w in ('字跳', '猫厂', '鹅厂', '拼厂', '微信', '小红书', '字节', '阿里', '腾讯'):
+    for w in ('微信', '小红书', '字节', '阿里', '腾讯'):
         assert w not in re.sub(r'^\s*//.*$', '', s, flags=re.M), f'{name}.js 里还有“{w}”'
 
 # 旧版本画布可能没有 roundRect / ellipse

@@ -8,7 +8,7 @@
   if (!menu || !menu.width) { const t = (safe.top || 20) + 4; menu = { left: W - 97, top: t, bottom: t + 32, height: 32, width: 87 }; }
   const FF = '"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif', font = (sz, wt) => `${wt} ${sz}px ${FF}`;
   const C = { blue: '#2340e0', deep: '#141c5e', yel: '#ffd43b', red: '#f0432c', paper: '#ffffff', ink: '#14183a', dim: '#5a6080', soft: '#eef1ff', line: '#d5dbf7', good: '#0b7a4b', bad: '#c92f1a', ok: '#0b9a5e' };
-  const KEY = 'duiqi_save_v1', AK = 'duiqi_ach_v1';
+  const KEY = 'duiqi_save_v1', AK = 'duiqi_ach_v1', BK = 'duiqi_best_v1';
   const store = { get(k) { try { return JSON.parse(wx.getStorageSync(k) || 'null'); } catch (e) { return null; } }, set(k, v) { try { wx.setStorageSync(k, JSON.stringify(v)); } catch (e) { /* 存不下就不存 */ } }, del(k) { try { wx.removeStorageSync(k); } catch (e) { /* 同上 */ } } };
   let scr = 'health', cur = null, tab = 'act', last = null, sample = null, ready = false, feed = [], acts = [], day = '', dirty = true, popText = '', popEnd = 0, flys = [], marked = {};
   const pickd = { co: 'zt', role: 'pm', bg: 'xz', look: 0, name: '小王' };
@@ -158,7 +158,7 @@
   function setTab(t) { tab = t; refresh(false); }
   function show(s) {
     cur = s; dlgKeep = false; guard = Date.now() + 160; stage.isConnected = false; World.set({ lock: true }); marks(); dirty = true;
-    if (s.kind === 'end') { store.del(KEY); store.set(AK, [...new Set([...(store.get(AK) || []), ...S.ach])]); }
+    if (s.kind === 'end') { store.set(BK, Math.max(store.get(BK) || 0, s.days)); store.del(KEY); store.set(AK, [...new Set([...(store.get(AK) || []), ...S.ach])]); }
   }
   let dlgKeep = false, guard = 0;
   const choose = c => handle(c.f());
@@ -177,8 +177,8 @@
   function pop(t) { popText = t; popEnd = Date.now() + 2600; dirty = true; }
   onAch = id => { pop(`成就：${ACH[id][0]}`); store.set(AK, [...new Set([...(store.get(AK) || []), id])]); };
   function fly(cs) { if (!cs || !ready) return; const [x, y] = World.pos(); cs.filter(c => c.k !== 't').slice(0, 4).forEach((c, i) => flys.push({ t: `${c.l} ${c.s}`, g: c.good, x: Math.max(60, Math.min(W - 60, x)), y: y - 10 - i * 27, at: Date.now() + i * 90 })); }
-  const result = () => `我在《对齐一下》的${CO().n}干了 ${(S.cyc / 2 + (S.day + 1) / 16).toFixed(1)} 年，结局是「${ENDS[S.over][0]}」`;
-  const share = () => ({ title: S && S.over ? result() : '开不完的会，批不下的权限，你能撑几个半年？' });
+  const result = () => `我在${CO().n}坚持了 ${dayNo()} 天，还剩 ${S.hum}% 的自己，结局是「${ENDS[S.over][0]}」`;
+  const share = () => ({ title: S && S.over ? result() : '入职大厂之前，先活一遍。你能坚持多少天？' });
 
   // ————— 各个页面 —————
   const TABS = { act: '行动', im: '消息', okr: 'OKR', proj: '项目', me: '小本本' };
@@ -221,14 +221,14 @@
       if (done.length) { h3(p, '已落地'); done.forEach(j => logT(p, j.n)); } if (dead.length) { h3(p, '项目墓地'); dead.forEach(j => logT(p, `${j.short}，安息`)); }
     },
     me(p) {
-      const w = WIND[S.wind]; h2(p, '小本本'); h3(p, '战略风向'); hintT(p, S.windKnown ? `「${w.a}」加「${w.c}」。${w.s}。` : '还不清楚，去茶水间打听。'); h3(p, '业务方的脾气');
+      const w = WIND[S.wind]; h2(p, '小本本'); p.gap(6).pair('还剩多少自己', S.hum + '%').bar(S.hum); hintT(p, `入职第 ${dayNo()} 天。加班、说套话、违背本心都会磨掉人味。`); h3(p, '战略风向'); hintT(p, S.windKnown ? `「${w.a}」加「${w.c}」。${w.s}。` : '还不清楚，去茶水间打听。'); h3(p, '业务方的脾气');
       for (const b of BIZ) p.side(face(NPC[b]), 42, 11, q => q.text(`${NPC[b].n}  ${NPC[b].t}`, { sz: 14, wt: 600, lh: 21 }).text((S.know.includes(b) ? `吃${NPC[b].like.map(t => TAGS[t]).join('、')}，烦${TAGS[NPC[b].hate]}` : '还没摸清') + (S.fav[b] ? '，对你有好感' : ''), { sz: 13.5, col: C.dim, lh: 20 })).gap(10);
       if (S.team.length) { h3(p, '你带的人'); for (const m of S.team) { p.pair(m.n, `士气 ${m.mo}`).bar(m.mo); logT(p, `${m.tr}，能力 ${Math.round(m.sk * 100)}`); } }
       h3(p, '最近发生的事'); S.log.slice(0, 12).forEach(l => logT(p, `${l.h}  ${l.t}`)); h3(p, '成就'); achGrid(p, 0); p.gap(8);
       const y = p.y, bw = (p.w - 8) / 2; p.btn('玩法说明', () => info('怎么玩', HOW.join('\n\n')), { w: bw, bg: C.soft, col: C.ink, stay: 1 }); p.y = y; p.btn('重新开始', () => info('重新开始？', '当前这份工作的进度会清空，成就保留。', [{ t: '确定，重新投胎', f: () => 'restart' }, { t: '接着上班', f: () => null }]), { x: p.x + bw + 8, w: bw, bg: C.soft, col: C.ink }); hintT(p.gap(4), '每次自由活动时自动存档，存在这台手机里。');
     }
   };
-  const HOW = ['半年一个绩效周期，浓缩成 8 个关键工作日。每天在园区里走动、干活、开会、回消息，时间和精力都有限。', '想拿高绩效要造增量：打听风向，回工位拼增量点，说服业务方，催权限，抢排期，开发，等数据。任何一步都可能黄掉。', '每个业务方吃的话术不一样，去茶水间、食堂打听，能少挨很多骂。', '绩效是强制排名。攒够两次 M+ 参加晋升答辩，升级后开始带人，也要给别人打低绩效。连续两次 M- 会被请进小会议室。', '心态或发量归零会出事。准点下班有代价，不下班也有。'];
+  const HOW = ['半年一个绩效周期，浓缩成 8 个关键工作日。每天在园区里走动、干活、开会、回消息，时间和精力都有限。', '想拿高绩效要造增量：打听风向，回工位拼增量点，说服业务方，催权限，抢排期，开发，等数据。任何一步都可能黄掉。', '每个业务方吃的话术不一样，去茶水间、食堂打听，能少挨很多骂。', '绩效是强制排名。攒够两次 M+ 参加晋升答辩，升级后开始带人，也要给别人打低绩效。连续两次 M- 会被请进小会议室。', '心态或发量归零会出事。准点下班有代价，不下班也有。', '前半年是试用期，要过 landing 沟通和转正答辩，过不了就得走。', '你会一点点变得不像自己。任何时候都可以离职，看看你能坚持多少天。'];
   function info(title, text, ch) { show({ who: 'me', title, text, ch: ch || [{ t: '回去', f: () => null }] }); }
   function achGrid(p, dark) {
     const a = new Set([...(store.get(AK) || []), ...(S ? S.ach : [])]);
@@ -255,7 +255,7 @@
       if (s.why) p.gap(4).text(s.why, { sz: 15.5, lh: 25 }); p.gap(8); tiles(p, s.parts.map(([l, v]) => [Math.round(v) + '', l]));
     } else if (s.kind === 'report') { p.gap(12); tiles(p, s.rows.map(([l, v, u]) => [`${v > 0 ? '+' : ''}${v}${u}`, l, v > 0 ? C.good : v < 0 ? C.bad : C.ink])); }
     else if (s.kind === 'end') {
-      const n = S.cnt; p.gap(12); tiles(p, [[(S.cyc / 2 + (S.day + 1) / 16).toFixed(1) + '年', `${CO().n}在职`], [lvName(S.lvl), '最终职级'], [S.cash.toFixed(1) + '万', '存款'], [(n.meet || 0) + '个', '开过的会'], [(n.value || 0) + '次', '被问价值'], [`${n.ship || 0}/${(n.die || 0) + (n.ship || 0)}`, '项目落地'], [(n.reject || 0) + '次', '审批驳回'], [(n.coffee || 0) + '杯', '咖啡']]);
+      const n = S.cnt; p.gap(12); tiles(p, [[s.days + '天', '坚持了'], [lvName(S.lvl), '最终职级'], [S.cash.toFixed(1) + '万', '存款'], [(n.meet || 0) + '个', '开过的会'], [(n.value || 0) + '次', '被问价值'], [`${n.ship || 0}/${(n.die || 0) + (n.ship || 0)}`, '项目落地'], [(n.reject || 0) + '次', '审批驳回'], [S.hum + '%', '剩余人味']]);
       p.gap(4).text(s.foot, { sz: 15.5, lh: 25 }); p.chips(S.grades.map((g, i) => ({ l: cycLabel(i), s: gradeName(g), good: g > 2 ? true : g < 2 ? false : null }))); p.gap(12).btn('转发给同事', () => wx.shareAppMessage(share()), { bg: C.yel, col: C.ink });
     }
     p.gap(s.kind === 'end' ? 0 : 14);
@@ -267,10 +267,11 @@
 
   function buildStart() {
     const p = new Pane(16, W - 32, menu.top), sv = store.get(KEY), c0 = COS[pickd.co], r0 = ROLES[pickd.role], b0 = BGS[pickd.bg], bw = 146, bx = W - 16 - bw, y = p.y + 44;
-    const tw = bx - 16 - 12; p.y = y + 46; p.text('对齐一下', { sz: Math.min(44, Math.floor(tw / 4)), wt: 900, col: '#fff', w: tw + 6, lh: 54 }).gap(6).text('大厂生存模拟器。开不完的会，批不下的权限，讲不清的价值，和永远差一点的绩效。', { sz: 14, col: '#dbe1ff', w: tw });
+    const tw = bx - 16 - 12; p.y = y + 46; p.text('大厂模拟器', { sz: Math.min(44, Math.floor(tw / 5)), wt: 900, col: '#fff', w: tw + 6, lh: 54 }).gap(6).text('入职之前，先活一遍。开不完的会，讲不清的价值，和一点点不像自己的你。', { sz: 14, col: '#dbe1ff', w: tw });
     p.op(y - 60, 330, c => { const cx = bx + bw / 2; c.fillStyle = c0.c; c.beginPath(); c.moveTo(cx - 36, y - 60); c.lineTo(cx - 6, y + 36); c.lineTo(cx + 6, y + 36); c.lineTo(cx + 36, y - 60); c.lineTo(cx + 22, y - 60); c.lineTo(cx, y + 12); c.lineTo(cx - 22, y - 60); c.fill(); rect(c, bx + 5, y + 44, bw - 10, 226, '#1a30ad', 16); rect(c, bx, y + 34, bw, 226, '#fff', 16); c.save(); c.beginPath(); rrPath(c, bx, y + 34, bw, 226, 16); c.clip(); rect(c, bx, y + 34, bw, 46, c0.c); c.restore(); rect(c, cx - 22, y + 40, 44, 7, C.blue, 3.5); say(c, c0.n, cx, y + 65, 18, 800, '#fff', 'center'); blit(c, face({ ...LOOKS[pickd.look], top: r0.c }, 1, { lan: c0.c }), cx - 45, y + 90, 90, 13); say(c, pickd.name, cx, y + 199, 20, 800, C.ink, 'center'); say(c, `${r0.n}，${c0.lv[0]}`, cx, y + 222, 12.5, 400, C.dim, 'center'); say(c, `${c0.city}，${b0.n}，${b0.age} 岁`, cx, y + 240, 12.5, 400, C.dim, 'center'); });
     p.y = Math.max(p.y, y + 278) + 14; const h = t => p.gap(12).text(t, { sz: 20, wt: 800, col: '#fff', lh: 30 }).gap(6);
     if (sv && sv.v === 1) p.btn('继续上班', () => begin(store.get(KEY)), { bg: C.yel, col: C.ink, h: 54, sz: 19 }).text(`${sv.name}，${COS[sv.co].n}${ROLES[sv.role].n}，${COS[sv.co].lv[sv.lvl]}，第 ${sv.cyc + 1} 个半年`, { sz: 13.5, col: '#dbe1ff' });
+    if (store.get(BK)) p.gap(8).text(`你的最长纪录：坚持了 ${store.get(BK)} 天`, { sz: 14, wt: 600, col: C.yel });
     const O = (g, n, obj, sub) => p.grid(n, 9, Object.entries(obj), ([k]) => ({ bg: pickd[g] === k ? '#fff' : 'rgba(255,255,255,.12)', p: 11, px: 12, hit: () => { pickd[g] = k; startKeep = true; dirty = true; } }), (q, [k, v]) => { const on = pickd[g] === k; q.text(v.n, { sz: 16, wt: 800, col: on ? C.ink : '#fff' }).text(v.d, { sz: 13, lh: 20, col: on ? '#4a5072' : '#dbe1ff' }); if (sub) q.gap(3).text(v.perk, { sz: 12.5, lh: 19, col: on ? '#c0311c' : C.yel }); });
     h('去哪家'); O('co', 1, COS, 1); h('做什么'); O('role', 1, ROLES, 1); h('你是谁'); O('bg', 1, BGS, 0); h('工牌照片和名字');
     { const s = (p.w - 40) / 6, Y = p.y; LOOKS.forEach((l, i) => { const x = p.x + i * (s + 8), on = pickd.look === i; p.op(Y, s, c => { blit(c, face({ ...l, top: r0.c }), x, Y, s, 11); if (on) { c.strokeStyle = C.yel; c.lineWidth = 3; c.beginPath(); rrPath(c, x + 1, Y + 1, s - 2, s - 2, 10); c.stroke(); } }); p.hits.push({ x, y: Y, w: s, h: s, f: () => { pickd.look = i; startKeep = true; dirty = true; } }); }); p.y += s + 12; }
@@ -300,8 +301,8 @@
   }
   function paintHud(c) {
     const co = CO(); rect(c, 0, 0, W, CALY, C.blue); blit(c, pic('me'), 14, Y1, 34, 9);
-    const clockR = menu.left - 12, clockL = clockR - Math.max(measure(hm(S.min), 21, 800), measure(`${dateLabel()} ${S.day + 1}/8`, 11, 400)), nw = clockL - 56 - 8;
-    say(c, cut(S.name, 14.5, 700, nw), 56, Y1 + 9, 14.5, 700, '#fff'); say(c, cut(`${co.n} ${lvName(S.lvl)}`, 12, 400, nw), 56, Y1 + 26, 12, 400, '#cfd7ff'); say(c, hm(S.min), clockR, Y1 + 10, 21, 800, '#fff', 'right'); say(c, `${dateLabel()} ${S.day + 1}/8`, clockR, Y1 + 28, 11, 400, '#cfd7ff', 'right');
+    const clockR = menu.left - 12, clockL = clockR - Math.max(measure(hm(S.min), 21, 800), measure(`${dateLabel().split(' ')[0]} 第${dayNo()}天`, 11, 400)), nw = clockL - 56 - 8;
+    say(c, cut(S.name, 14.5, 700, nw), 56, Y1 + 9, 14.5, 700, '#fff'); say(c, cut(`${co.n} ${lvName(S.lvl)}`, 12, 400, nw), 56, Y1 + 26, 12, 400, '#cfd7ff'); say(c, hm(S.min), clockR, Y1 + 10, 21, 800, '#fff', 'right'); say(c, `${dateLabel().split(' ')[0]} 第${dayNo()}天`, clockR, Y1 + 28, 11, 400, '#cfd7ff', 'right');
     const st = [['精力', S.en], ['心态', S.mind], ['发量', S.hair], ['信任', S.boss], ['口碑', S.rep], ['存款', S.cash]], w = (W - 28 - 40) / 6;
     st.forEach(([l, v], i) => { const x = 14 + i * (w + 8), money = i === 5, low = money ? v < 0 : v < 28, ls = W < 350 ? 10 : 11.5; let t = money ? v.toFixed(1) + '万' : Math.round(v) + ''; say(c, l, x, STATY + 8, ls, 400, '#fff'); const free = w - measure(l, ls, 400) - 2; if (money && measure(t, 9.5, 700) > free) t = Math.round(v) + '万'; let sz = 12.5; while (sz > 8 && measure(t, sz, 700) > free) sz -= 0.5; say(c, t, x + w, STATY + 8, sz, 700, low ? C.yel : '#fff', 'right'); rect(c, x, STATY + 19, w, 5, 'rgba(255,255,255,.22)', 2.5); const u = w * Math.max(0, Math.min(100, v)) / 100; if (u > 1) rect(c, x, STATY + 19, Math.max(5, u), 5, low ? C.yel : '#fff', 2.5); });
     rect(c, 0, CALY, W, 27, C.deep); const a = co.start, X = m => (Math.min(m, 1440) - a) / (1440 - a) * W; rect(c, 0, CALY, X(S.min), 27, 'rgba(255,255,255,.08)');
@@ -311,7 +312,7 @@
   }
   function paint() {
     const c = ctx; c.setTransform(D, 0, 0, D, 0, 0); c.globalAlpha = 1;
-    if (scr === 'health') { rect(c, 0, 0, W, H, C.blue); say(c, '对齐一下', W / 2, H * 0.36, 46, 900, '#fff', 'center'); HEALTH.split('\n').forEach((l, i) => say(c, l, W / 2, H * 0.36 + 74 + i * 26, i ? 14 : 15.5, i ? 400 : 700, i ? '#dbe1ff' : '#fff', 'center')); return; }
+    if (scr === 'health') { rect(c, 0, 0, W, H, C.blue); say(c, '大厂模拟器', W / 2, H * 0.36, 46, 900, '#fff', 'center'); HEALTH.split('\n').forEach((l, i) => say(c, l, W / 2, H * 0.36 + 74 + i * 26, i ? 14 : 15.5, i ? 400 : 700, i ? '#dbe1ff' : '#fff', 'center')); return; }
     if (scr === 'start') { rect(c, 0, 0, W, H, C.blue); if (views.start) drawView(c, views.start); }
     else {
       paintHud(c); paintMap(c); rect(c, 0, TABY, W, 44, C.soft); rect(c, 0, PANY, W, H - PANY, C.paper); const un = imList().filter(i => !i.done).length, tw = W / 5;

@@ -9,7 +9,7 @@ window.fuzz = async ms => {
       n++; G.layout(); if (n % 12 === 0) { G.paint(); } const V = G.views;
       for (const k of ['dlg', 'panel', 'start']) { const v = V[k]; if (v) for (const h of v.p.hits) if (h.x < -1 || h.x + h.w > innerWidth + 1) over.add(k + JSON.stringify([h.x, h.w])); }
       if (G.scr === 'start') { games++; const h = V.start.p.hits; for (let i = 0; i < 4; i++) h[Math.floor(Math.random() * h.length)].f(); if (G.scr === 'start') { G.layout(); const z = V.start.p.hits; z[z.length - 1].f(); } }
-      else if (G.cur) { const c = G.cur, k = c.kind || 'plain'; kinds[k] = (kinds[k] || 0) + 1; if (k === 'end') ends[c.title] = (ends[c.title] || 0) + 1; let h = V.dlg.p.hits; if (!h.length) throw new Error('对话框没有可点的按钮 ' + c.title); if (/重新开始/.test(c.title)) h = h.slice(1); h[Math.floor(Math.random() * h.length)].f(); }
+      else if (G.cur) { const c = G.cur, k = c.kind || 'plain'; kinds[k] = (kinds[k] || 0) + 1; if (k === 'end') ends[c.title] = (ends[c.title] || 0) + 1; let h = V.dlg.p.hits; if (!h.length) throw new Error('对话框没有可点的按钮 ' + c.title); if (/重新开始/.test(c.title)) h = h.slice(1); if (/确定要离职/.test(c.title) && Math.random() < 0.97) h = h.slice(1); h[Math.floor(Math.random() * h.length)].f(); }
       else { maxC = Math.max(maxC, G.S.cyc); maxL = Math.max(maxL, G.S.lvl); const r = Math.random(); if (r < 0.12) G.setTab(Object.keys(G.TABS)[Math.floor(Math.random() * 5)]); else { const h = (r < 0.45 ? V.go : V.panel).p.hits; if (h.length) h[Math.floor(Math.random() * h.length)].f(); } }
       const z = q; q = []; z.forEach(f => f());
     }
