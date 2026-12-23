@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>对齐一下 大厂模拟器</title>
+<meta name="claude:search" content="中文职场文字模拟游戏，讽刺互联网大厂日常。玩家选公司、岗位和背景，在可走动的俯视园区地图里开会、造增量、说服业务方、催审批、抢排期，争取绩效、晋升和带人，也会背低绩效或被优化。界面是钴蓝色配黄色便利贴和卡通人物。类似人生重开模拟器、中国式家长、打工人模拟器。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" hidden>
+  <header id="hud">
+    <div id="who"></div>
+    <div id="clock"></div>
+    <div id="stats"></div>
+  </header>
+  <div id="cal" aria-label="今天的日历"></div>
+  <section id="stage" aria-label="园区地图"><canvas id="map"></canvas><nav id="go" aria-label="去哪儿"></nav></section>
+  <aside id="side"><div id="tabs" role="tablist"></div><div id="panel"></div></aside>
+</div>
+<div id="dlg" hidden><div id="card" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+<main id="start">
+  <div class="wrap">
+    <div class="hero">
+      <div><h1>对齐一下</h1><p class="sub">大厂生存模拟器。开不完的会，批不下的权限，讲不清的价值，和永远差一点的绩效。</p></div>
+      <div class="badge" id="badge"></div>
+    </div>
+    <div class="reg" id="reg"></div>
+  </div>
+</main>
+<div id="pop" role="status" hidden></div>
+<script src="data.js"></script>
+<script src="events.js"></script>
+<script src="engine.js"></script>
+<script src="map.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
