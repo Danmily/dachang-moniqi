@@ -104,6 +104,14 @@ const ROLES = {
   }
 };
 
+// 玩家性别由形象决定（SEX_OF 与界面里的 LOOKS 一一对应），避免选的和看到的对不上
+const SEXES = {
+  m: { n: '男生', ta: '他', bro: '哥', pal: '兄弟', kid: '小伙子', d: '称呼用“他”' },
+  f: { n: '女生', ta: '她', bro: '姐', pal: '姐妹', kid: '小姑娘', d: '称呼用“她”' },
+  r: { n: '机器人', ta: '它', bro: '机哥', pal: '机友', kid: '小机器人', d: '称呼用“它”' }
+};
+const SEX_OF = ['m', 'f', 'm', 'f', 'f', 'm', 'r', 'r', 'r'];
+
 const BGS = {
   xz: { n: '校招应届', d: '24 岁，无负债，眼里有光。口碑低，老板先拿你练手。', age: 24, cash: 2, exp: 0.9, st: { mind: 10, rep: -5 } },
   sz: { n: '社招背房贷', d: '30 岁，月供 1.4 万，从上一家大厂毕业。不敢裸辞。', age: 30, cash: 12, exp: 2.1, st: { rep: 5, mind: -5 } },
@@ -295,7 +303,7 @@ const EV = {
       ['让 AI 把《红楼梦》总结 50 遍冲量', '你冲到了第二名。次日通报：用量异常员工需提交成本说明。', { boss: 1, mind: -3, t: 10 }],
       ['老老实实用 AI 干活', '你用它写了三段文档，改了五遍，比自己写慢 20 分钟。用量上去了。', { boss: 3, kr2: 2, t: 20 }],
       ['“我的工作不太适合用 AI。”', '{boss} 看着你，过了两秒说：“那反过来说，AI 是不是适合你的工作？”', { boss: -4, mind: -8 }]] },
-    { id: 'am_rent', who: 'love', n: '房东的消息', x: '房东发来消息：“小{me}，下个月起房租涨 600，附近都是这个价，你们大厂的不差这点。”', c: [
+    { id: 'am_rent', who: 'me', n: '房东的消息', x: '房东发来消息：“小{me}，下个月起房租涨 600，附近都是这个价，你们大厂的不差这点。”', c: [
       ['忍了', '搬家要请假，请假要审批，审批人在休假。你选择交钱。', { cash: -0.8, mind: -3 }],
       ['砍价', [[0.5, '砍到涨 300。你把谈业务方的本事全用上了，效果比在公司好。', { cash: -0.4, mind: 3 }], [0.5, '“那你找别的吧。”你看着满屋子的东西，回了一句：“好的哥，没问题。”', { cash: -0.8, mind: -4 }]]],
       ['搬远一点', '便宜了 1200，通勤多了 50 分钟。你算了一下，自己的时间每小时值 27 块。', { cash: 0.6, hair: -3, mind: -2 }]] },
@@ -396,7 +404,7 @@ const EV = {
       ['转一笔钱过去', '对方没收。24 小时后，钱退回来了。', { mind: -12 }]] },
     { id: 'd_friend', who: 'jie', n: '朋友晒 offer', x: '大学室友发朋友圈：“新的开始。”配图是一个写着百万年包的信封，信封露出了一个角，角度很讲究。', c: [
       ['点赞', '点完赞你打开了招聘软件，它推荐你：外卖站点储备站长。', { mind: -5 }],
-      ['私聊问内推', '“哥们你几几年的？哦……那我帮你问问吧。”省略号里有很多内容。', { mind: -6 }],
+      ['私聊问内推', '“{pal}你几几年的？哦……那我帮你问问吧。”省略号里有很多内容。', { mind: -6 }],
       ['屏蔽他', '世界清净了，你的同龄人又少了一个。', { mind: 2 }]] },
     { id: 'd_side', who: 'me', n: '搞点副业', x: '手机推给你一条：“大厂裸辞后，我靠做收纳月入 5 万。”你看了看自己的工位，又看了看手机。', c: [
       ['注册一个账号', '第一条“大厂打工人的一天”有 1.2 万播放，热评第一：“这人工牌能看清，快删。”', { mind: 6, cash: 0.1, side: 1 }],
@@ -568,7 +576,7 @@ const EV = {
     { id: 'i2', who: 'wang', x: '你们那个数据导出功能，能不能支持一下我们？很简单的，今天能好吗', c: [['可以排期看看', '“看看是什么时候？”', { rep: 1 }], ['走需求池', '“行吧，中台就是这样。”', { rep: -4, mind: 2 }], ['行，我手动帮你导', '他很满意，以后每天都会来找你。', { rep: 4, t: 20, mind: -2 }]] },
     { id: 'i3', who: 'susu', x: '亲，辛苦帮忙填一下这个表呀，只需要一分钟～（共 38 列）', c: [['填', '你填了 26 分钟，第 38 列是“您对本表的建议”。', { rep: 2, t: 25, mind: -3 }], ['已读不回', '她又发了一遍，抄送了 {boss}。', { rep: -2, boss: -2 }]] },
     { id: 'i4', who: 'jie', x: '楼下新开的麻辣烫，走不走，就现在', c: [['走', '你们坐在塑料凳上，谁也没提工作。', { mind: 8, t: 40, cash: -0.01, en: 8 }], ['有会', '“那我替你多放一勺麻酱。”', { mind: -2 }]] },
-    { id: 'i5', who: 'chen', x: '哥，我把你上周的方案优化了一版，直接发给老板了，你看下有没有问题', c: [['没问题，辛苦', '方案的署名是“小陈（主笔）、{me}（支持）”。', { mind: -7, rep: 1 }], ['下次发之前先跟我对一下', '“好的哥。”他又发了一版，还是没对。', { mind: -3, rep: -1 }], ['在群里补充一段关键思路', '你用专业性夺回了一点东西。', { vis: 4, t: 15 }]] },
+    { id: 'i5', who: 'chen', x: '{bro}，我把你上周的方案优化了一版，直接发给老板了，你看下有没有问题', c: [['没问题，辛苦', '方案的署名是“小陈（主笔）、{me}（支持）”。', { mind: -7, rep: 1 }], ['下次发之前先跟我对一下', '“好的{bro}。”他又发了一版，还是没对。', { mind: -3, rep: -1 }], ['在群里补充一段关键思路', '你用专业性夺回了一点东西。', { vis: 4, t: 15 }]] },
     { id: 'i6', who: 'adm', x: '【提醒】您预订的会议室因领导临时使用已被取消，祝您工作愉快', c: [['回复 TD 退订', '系统提示：无法识别“TD”。', { mind: 1 }], ['祝你也愉快', '自动回复：祝您工作愉快。', { mind: -1 }]] },
     { id: 'i7', who: 'lin', x: '上次那个活动页的 Bug 还在，用户都骂到我朋友圈了', c: [['马上看', '你找到了，是个缓存问题，跟你没关系，你还是修了。', { rep: 5, t: 25 }], ['这块应该是研发侧的', '研发侧说应该是产品侧的。', { rep: -3 }]] },
     { id: 'i8', who: 'boss', x: '把这个文档看一下，给点 input', c: [['写 5 条批注', '他回复：“都是细节问题，有没有更本质的？”', { boss: 2, t: 20 }], ['“整体思路很清晰，学习了”', '“学习了”是职场里最便宜的货币。', { boss: 1 }], ['指出第三页逻辑有漏洞', '文档是 {big} 写的。', { boss: -5, vis: 3 }]] },
@@ -579,9 +587,9 @@ const EV = {
     { id: 'i13', who: 'kevin', x: 'Hi team, quick sync in 5 mins? Should be short.', c: [['OK', 'It was not short.', { t: 45, mind: -4, rep: 2 }], ['Sorry, double booked', '你的日历上写着“专注时间”，他说看起来不像有事。', { rep: -2, mind: 1 }]] },
     { id: 'i14', who: 'adm', x: '【通知】今日 18:30 消防演习，请全员沿楼梯撤离至楼下', c: [['撤离', '全公司的人站在楼下，一起看着自己的楼。有一瞬间，大家都不想回去。', { mind: 7, t: 25 }], ['躲在工位', '你被标记为“已牺牲”。', { mind: 2 }]] },
     { id: 'i15', who: 'zhao', x: '你们文档里这个“用户心智占领”，是说用户记得住吗', c: [['对，就是记得住', '“那就写记得住嘛。”你改了，文档清楚了很多，也显得廉价了很多。', { rep: 3 }], ['不完全是，它是一个体系', '“……好。”', { rep: -3 }]] },
-    { id: 'i16', who: 'fang', x: '兄弟，帮我看下简历，很久没写了，不知道现在流行什么格式', c: [['认真帮他改', '他把 11 年写成了一页纸。你想了想，把“精通办公软件”删了。', { t: 25, rep: 5, mind: -4 }], ['发他一个模板', '“谢了，字体小了点，我放大看。”', { mind: -3 }]] },
+    { id: 'i16', who: 'fang', x: '{pal}，帮我看下简历，很久没写了，不知道现在流行什么格式', c: [['认真帮他改', '他把 11 年写成了一页纸。你想了想，把“精通办公软件”删了。', { t: 25, rep: 5, mind: -4 }], ['发他一个模板', '“谢了，字体小了点，我放大看。”', { mind: -3 }]] },
     { id: 'i17', who: 'boss', x: '（分享链接）《为什么优秀的人都在凌晨四点起床》', c: [['很有启发', '第二天有三个人的状态改成了“4:00 已起床”。', { boss: 2, mind: -2 }], ['当没看见', '系统显示：已读。', { boss: -1 }]] },
-    { id: 'i18', who: 'zhou', x: '兄弟，客户那边想要个数据，能不能直接发我手机上？', c: [['不行，合规问题', '“你们中台真是……”他撤回了后半句。', { rep: -2 }], ['脱敏之后走邮件', '多花了 20 分钟，但是你睡得着。', { rep: 3, t: 20 }], ['发了', [[0.6, '没出事。你一整晚都在想会不会出事。', { rep: 5, mind: -5 }], [0.4, '安全团队发来问询：“请说明您在 15:42 的外发行为。”', { boss: -10, mind: -10 }]]]] },
+    { id: 'i18', who: 'zhou', x: '{pal}，客户那边想要个数据，能不能直接发我手机上？', c: [['不行，合规问题', '“你们中台真是……”他撤回了后半句。', { rep: -2 }], ['脱敏之后走邮件', '多花了 20 分钟，但是你睡得着。', { rep: 3, t: 20 }], ['发了', [[0.6, '没出事。你一整晚都在想会不会出事。', { rep: 5, mind: -5 }], [0.4, '安全团队发来问询：“请说明您在 15:42 的外发行为。”', { boss: -10, mind: -10 }]]]] },
     { id: 'i19', who: 'lu', x: '请问“颗粒度”是什么意思呀？我查了一下是砂纸的参数', c: [['就是说得细一点', '“那为什么不说细一点？”你答不上来。', { rep: 2, mind: 3 }], ['你待久了就懂了', '她说她不太想待到懂的那天。', { mind: -1 }]] },
     { id: 'i20', who: 'love', x: '今天几点回？', c: [['九点前', '你十点半到的家。', { mind: -5 }], ['不用等我', '“嗯。”只有一个字，你看了很久。', { mind: -6 }], ['现在就想回', '“那就回呀。”说得真轻松，说得真好。', { mind: 5 }]] },
     { id: 'i21', who: 'qin', x: '你的申请里“业务必要性”写的是“业务需要”，请展开', c: [['展开 300 字', '他回：“好的，已提交下一节点。”下一节点还是他。', { perm: 1, t: 15 }], ['“非常需要”', '驳回。', { mind: -2, reject: 1 }]] },
@@ -652,7 +660,7 @@ const EV = {
     ],
     bd: [
       { id: 'bd1', who: 'zhou', n: '饭局', at: 1080, x: '客户说：“合同不急，先吃饭。”桌上有六瓶白酒，一共五个人。', c: [
-        ['喝', '你喝到第三轮，合同签了。你在出租车上吐了一个塑料袋，还记得发一句“合作愉快”。', { kr2: 18, hair: -8, en: -35, mind: -6 }], ['以茶代酒，讲方案', [[0.5, '客户的老板居然也不喝，你们聊了两小时产品。', { kr2: 14, mind: 6 }], [0.5, '“小伙子不够意思啊。”合同继续不急。', { kr2: 2, mind: -4 }]]]] },
+        ['喝', '你喝到第三轮，合同签了。你在出租车上吐了一个塑料袋，还记得发一句“合作愉快”。', { kr2: 18, hair: -8, en: -35, mind: -6 }], ['以茶代酒，讲方案', [[0.5, '客户的老板居然也不喝，你们聊了两小时产品。', { kr2: 14, mind: 6 }], [0.5, '“{kid}不够意思啊。”合同继续不急。', { kr2: 2, mind: -4 }]]]] },
       { id: 'bd2', who: 'wang', n: '折扣', x: '客户要五折，财务底线八折，法务要求全款预付，{boss} 要求本周签。这四件事不可能同时成立。', c: [
         ['七折加赠一堆没人用的资源位', '所有人都觉得自己赢了。', { kr2: 14, val: 4, rep: 2 }], ['守住八折', '客户去找了竞品，两周后回来了，说竞品也八折。', { kr2: 10, mind: -3, boss: -2 }]] },
       { id: 'bd3', who: 'boss', m: -1, n: '日报数字', x: '每晚九点，群里接龙报业绩。你今天是 0。前面的人发：“今日 42 万，明日冲刺 60 万！”后面跟着六个拳头。', c: [
@@ -704,7 +712,7 @@ const EV = {
       ['自己掏钱买', '每月 200，你付费上班。', { cash: -0.12, mind: -5, work: 10 }],
       ['找免费替代品', '免费版每天限 20 次调用，你把第 21 次写进了风险项。', { work: -8, mind: -3 }]] },
     { id: 'o_cut', who: 'hr', m: -1, n: '结构优化', x: '“这不是裁员，是结构优化。”{hr} 发了通知。上午走了七个，下午走了五个，行政推着车来回运显示器。', fx: 'cut', c: [
-      ['给走的同事们发个群红包', '有人回：“兄弟，留着自己用，你也快了。”开玩笑的，大概。', { cash: -0.1, rep: 6, mind: -8 }],
+      ['给走的同事们发个群红包', '有人回：“{pal}，留着自己用，你也快了。”开玩笑的，大概。', { cash: -0.1, rep: 6, mind: -8 }],
       ['低头干活', '你敲键盘敲得很大声，好让别人知道你还在。', { kr2: 5, mind: -10 }],
       ['接下走的人的活', '两个人的活，一个人的工资。{boss} 说这是信任。', { boss: 6, kr2: 6, mind: -10, en: -15 }]] },
     { id: 'o_ai', who: 'boss', n: 'All in AI', x: '“从今天起，所有项目都要有 AI 含量。没有 AI 的项目，请说明为什么没有。”你手上的项目是优化门店核销码的大小。', fx: 'ai', c: [
@@ -732,11 +740,12 @@ const gradeName = i => CO().g[i];
 const lvName = l => CO().lv[l];
 const LAB = { en: '精力', mind: '心态', hair: '发量', boss: '老板信任', rep: '口碑', vis: '曝光', cash: '存款', hum: '人味', kr2: '本职进度', val: '增量价值', work: '项目进度', team: '团队士气', t: '耗时' };
 const npcName = id => id === 'boss' ? bossName() : id === 'hr' ? CO().hr : id === 'me' ? S.name : id === 'big' ? CO().big : NPC[id].n;
+const sex = () => SEXES[SEX_OF[S.look || 0]];
 const live = () => S.proj.filter(p => p.stage < 5);
 
 function fmt(s) {
   const p = live().sort((a, b) => b.stage - a.stage)[0];
-  const m = { boss: bossName(), hr: CO().hr, me: S.name, co: CO().n, val: CO().val, big: CO().big, proj: p ? '「' + p.short + '」' : '你手上那个事' };
+  const m = { boss: bossName(), hr: CO().hr, me: S.name, co: CO().n, val: CO().val, big: CO().big, ta: sex().ta, bro: sex().bro, pal: sex().pal, kid: sex().kid, proj: p ? '「' + p.short + '」' : '你手上那个事' };
   return s.replace(/\{(\w+)\}/g, (a, k) => m[k] ?? a);
 }
 
@@ -759,10 +768,10 @@ const age = () => S.age + Math.floor(S.cyc / 2);
 const salary = () => +(SALARY[S.lvl] * CO().sal * S.mul).toFixed(1);
 
 // ————— 开局 —————
-function newGame({ co, role, bg, name }) {
+function newGame({ co, role, bg, name, look }) {
   const r = ROLES[role], b = BGS[bg];
   S = {
-    v: 1, co, role, bg, name: name || '小王', lvl: 0, cyc: 0, day: 0, min: 600, loc: 'gate',
+    v: 1, co, role, bg, look: look || 0, name: name || '小王', lvl: 0, cyc: 0, day: 0, min: 600, loc: 'gate',
     en: 100, mind: 72, hair: 85, hum: 100, boss: 45, rep: 42, vis: 8, cash: b.cash, kr2: 0, val: 0, ship: 0,
     goal: { k1: 2, k3: 70, amb: 0 }, proj: [], pid: 1, team: [], q: [], meet: [], im: [], spots: [], evAt: [], did: {}, seen: [], know: [], combo: [],
     wind: ri(0, WIND.length - 1), windKnown: 0, bossI: 0, bossAway: [], grades: [], mp: 0, pip: 0, cnt: {}, flags: {}, hunt: 0, bai: 0, fav: {},
@@ -1078,7 +1087,7 @@ const F = {
   land3() {
     const v = Math.min(110, S.kr2) * 0.3 + S.boss * 0.7 + S.rep * 0.4 + S.ship * 10 + live().length * 4, D = dayNo();
     const go = add => {
-      if (v + add >= 84) { ach('land'); return res('答辩开了 25 分钟，其中 20 分钟在讨论另一个项目。最后有人想起来问：“对了，他转正没问题吧？”没人反对。你转正了，工牌带子的颜色变了，其他什么都没变。', { mind: 10, boss: 3 }, { who: 'boss', mood: 1, title: '恭喜转正' }); }
+      if (v + add >= 84) { ach('land'); return res('答辩开了 25 分钟，其中 20 分钟在讨论另一个项目。最后有人想起来问：“对了，{ta}转正没问题吧？”没人反对。你转正了，工牌带子的颜色变了，其他什么都没变。', { mind: 10, boss: 3 }, { who: 'boss', mood: 1, title: '恭喜转正' }); }
       if (v + add >= 75 || Math.random() < 0.5) { S.flags.risk = 1; return res('“综合来看，还需要再观察一下。”试用期延长。{hr} 说这很常见，她安慰人的语速，和念通知的语速一样。', { mind: -14, boss: -4, hum: -4 }, { who: 'hr', mood: -1, title: '延长试用期' }); }
       S.over = 'nolan'; return res('“你很优秀，只是和我们不太匹配。”从坐下到站起来，一共七分钟。你花了五轮面试进来，用了七分钟出去。', {}, { who: 'hr', mood: -1, title: '不予转正', btn: '交还工牌' });
     };
@@ -1093,11 +1102,11 @@ const F = {
     const A = [
       ['语言', 'mom', '妈妈问你过年回不回家，你打字：“这个我先对一下，晚点给你同步结论。”发出去之后你看了很久。她回：“好的，妈妈等你同步。”', '撤回，重新说一句人话', '你说：“想回，想吃你做的排骨。”她发来一条十几秒的语音，前面三秒没有声音。'],
       ['名字', 'adm', '快递员让你签字，你写下的是工号。阿姨在旁边笑：“小伙子小姑娘，来的时候都有名字，过一阵就都没了。”', '划掉，写上自己的名字', '你的字有点生疏。那一笔写下去，你想起小学课本的封面。'],
-      ['时间', 'love', '大学室友结婚，请柬三个月前就发了。你看了一眼日历，那天有个“重要但不紧急”的会。你回：“太不巧了，那天有冲突。”他回：“没事，知道你忙。”你们以前睡上下铺。', '把那个会拒掉，去喝喜酒', '你到的时候刚好敬酒。他抱着你说：“我以为你不会来。”那个会后来也没开成。'],
+      ['时间', 'me', `大学室友结婚，请柬三个月前就发了。你看了一眼日历，那天有个“重要但不紧急”的会。你回：“太不巧了，那天有冲突。”${sex().ta}回：“没事，知道你忙。”你们以前睡上下铺。`, '把那个会拒掉，去喝喜酒', '你到的时候刚好敬酒。{ta}抱着你说：“我以为你不会来。”那个会后来也没开成。'],
       ['感受', 'jie', '群里说老方被优化了，下周走。你脑子里第一个念头是：他手上的排期谁来接？第二个念头才是老方。中间隔了大概四秒。', '下楼找老方待一会儿', '老方说：“你能下来，挺好的。上次走的那个人，我也只想到了排期。”'],
       ['镜子', 'me', '体检表上有一栏“兴趣爱好”。你想了五分钟，写了“复盘”。晚上刷牙时，镜子里的人用汇报的表情看着你，好像在等你说第一点。', '把手机关掉，出门走一晚', '你走了很远，路过一家琴行，才想起自己以前会弹吉他。手指按下去很疼，你按了很久。']
     ][q.i];
-    return { who: A[1], mood: -1, tag: `异化：${A[0]}`, title: ['你开始说另一种话', '你忘了写自己的名字', '你没有空了', '你慢了四秒', '你不认识他'][q.i], text: A[2],
+    return { who: A[1], mood: -1, tag: `异化：${A[0]}`, title: ['你开始说另一种话', '你忘了写自己的名字', '你没有空了', '你慢了四秒', `你不认识${sex().ta}`][q.i], text: A[2],
       ch: [{ t: '没时间想这个，继续干活', f: () => res('你划走了通知。过两天就不会再为这种事停下来了，这叫成长，也叫适应。', { boss: 3, kr2: 5, mind: -2 }, { who: 'me', title: '继续' }) },
         { t: A[3], f: () => res(A[4], { hum: 9, mind: 6, boss: -5, t: 30 }, { who: A[1], mood: 1, title: '停了一下' }) }] };
   },
@@ -1509,7 +1518,7 @@ function endScene() {
 function okSave(s) {
   const num = ['lvl', 'cyc', 'day', 'min', 'en', 'mind', 'hair', 'boss', 'rep', 'vis', 'cash', 'kr2', 'val', 'ship', 'wind', 'age', 'mul'], arr = ['proj', 'team', 'q', 'meet', 'im', 'spots', 'evAt', 'seen', 'know', 'grades', 'log', 'ach', 'bossAway'], obj = ['goal', 'did', 'cnt', 'flags', 'fav'];
   return !!s && s.v === 1 && !s.over && typeof s.name === 'string' && Object.keys(COS).includes(s.co) && Object.keys(ROLES).includes(s.role) && num.every(k => Number.isFinite(s[k])) && arr.every(k => Array.isArray(s[k])) && obj.every(k => s[k] && typeof s[k] === 'object')
-    && Number.isInteger(s.cyc) && s.cyc >= 0 && s.cyc < 200 && Number.isInteger(s.day) && s.day >= 0 && s.day <= 8 && !!COS[s.co].lv[s.lvl] && !!WIND[s.wind];
+    && Number.isInteger(s.cyc) && s.cyc >= 0 && s.cyc < 200 && Number.isInteger(s.day) && s.day >= 0 && s.day <= 8 && !!SEX_OF[s.look || 0] && !!COS[s.co].lv[s.lvl] && !!WIND[s.wind];
 }
 function makeSaves(store) {
   const AUTO = 'duiqi_save_v1', SK = 'duiqi_slots_v1', ok = s => okSave(s) ? s : null, stamp = () => { S.savedAt = Date.now(); };
@@ -1645,6 +1654,13 @@ const World = (() => {
     R(c, X - 12, by + 3 + w * 2, 5, 11, shade(n.top, -0.08), 3); R(c, X + 7, by + 3 - w * 2, 5, 11, shade(n.top, -0.2), 3);
     if (!back) { c.strokeStyle = o.lan || '#ffd43b'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(X - 4, by + 1); c.lineTo(X, by + 9); c.lineTo(X + 4, by + 1); c.stroke(); R(c, X - 3, by + 8, 6, 7, '#fff', 1); }
     const hy = by - 17;
+    if (n.bot) {
+      const ln = (a, b) => { c.strokeStyle = shade(n.sk, -0.3); c.lineWidth = 2; c.beginPath(); c.moveTo(X + a, hy + 1); c.lineTo(X + b, hy - 6); c.stroke(); c.fillStyle = n.hc; c.beginPath(); c.arc(X + b, hy - 7, 2.6, 0, 7); c.fill(); };
+      if (n.h === 'a') ln(0, 0); else if (n.h === 'b') { ln(-5, -8); ln(5, 8); } else R(c, X - 7, hy - 5, 14, 8, n.hc, 5);
+      R(c, X - 12, hy + 6, 24, 7, shade(n.sk, -0.24), 2); R(c, X - 10, hy, 20, 18, n.sk, 5); if (n.worn) R(c, X + 4, hy + 1, 4, 3, '#a8643a', 1);
+      if (!back) { const lx = o.dir === 1 ? 1.5 : o.dir === 3 ? -1.5 : 0; R(c, X - 7.5, hy + 4, 15, 11, '#17204f', 3); R(c, X - 5 + lx, hy + 7, 3, 4, '#7df0ff', 1); R(c, X + 2 + lx, hy + 7, 3, 4, '#7df0ff', 1); }
+      return;
+    }
     if (n.h === 2) R(c, X - 11, hy + 2, 22, 24, n.hc, 9); if (n.h === 6) R(c, X - 11, hy + 1, 22, 18, n.hc, 8); if (n.h === 3) { c.fillStyle = n.hc; c.beginPath(); c.arc(X, hy - 3, 5.5, 0, 7); c.fill(); }
     R(c, X - 9.5, hy, 19, 19, n.sk, 8);
     if (back) { if (n.h === 4) R(c, X - 10, hy + 7, 20, 9, n.hc, 5); else R(c, X - 10, hy - 2, 20, n.h === 2 ? 24 : 17, n.hc, 8); }
@@ -1652,6 +1668,7 @@ const World = (() => {
       c.fillStyle = n.hc;
       if (n.h === 4) { R(c, X - 10.5, hy + 6, 4, 8, n.hc, 2); R(c, X + 6.5, hy + 6, 4, 8, n.hc, 2); R(c, X - 3, hy - 1, 1.5, 3, n.hc); R(c, X + 1, hy - 1, 1.5, 3, n.hc); }
       else { R(c, X - 10, hy - 2, 20, n.h === 1 ? 5 : 8, n.hc, 5); if (n.h === 5) { R(c, X - 10, hy + 2, 5, 7, n.hc, 3); R(c, X + 5, hy + 2, 5, 7, n.hc, 3); } if (n.h === 0) R(c, X - 10, hy + 2, 8, 6, n.hc, 3); }
+      if (n.thin) { R(c, X - 2, hy - 1, 2, 6, n.sk); R(c, X + 3, hy, 1.5, 5, n.sk); }
       const lx = o.dir === 1 ? 2 : o.dir === 3 ? -2 : 0; R(c, X - 5 + lx, hy + 9, 2.6, 3.4, '#1d2146', 1); R(c, X + 2.6 + lx, hy + 9, 2.6, 3.4, '#1d2146', 1);
       if (n.gl) { c.strokeStyle = '#1d2146'; c.lineWidth = 1; c.strokeRect(X - 6.5 + lx, hy + 8, 5.6, 5.4); c.strokeRect(X + 1 + lx, hy + 8, 5.6, 5.4); }
       R(c, X - 2 + lx, hy + 14.5, 4, 1.4, '#a04a3c', 1);
@@ -1743,19 +1760,25 @@ const World = (() => {
   const pickd = { co: 'zt', role: 'pm', bg: 'xz', look: 0, name: '小王' };
   const NAMES = ['小王', '小李', '阿成', '小陈', '嘉怡', '子涵', '老周', '阿珍', '浩然', '小满', '一诺', '大鹏'];
 
-  const LOOKS = [{ h: 0, hc: '#2b2438', sk: '#f6cfae', gl: 1 }, { h: 2, hc: '#3a2420', sk: '#fbdac2', gl: 0 }, { h: 5, hc: '#1f1f28', sk: '#ecbd93', gl: 0 }, { h: 3, hc: '#2c1b3a', sk: '#fbdcc4', gl: 1 }, { h: 6, hc: '#5a2f28', sk: '#f5cfb0', gl: 0 }, { h: 1, hc: '#24242e', sk: '#dba67c', gl: 1 }];
+  const LOOKS = [{ h: 0, hc: '#2b2438', sk: '#f6cfae', gl: 1 }, { h: 2, hc: '#3a2420', sk: '#fbdac2', gl: 0 }, { h: 5, hc: '#1f1f28', sk: '#ecbd93', gl: 0 }, { h: 3, hc: '#2c1b3a', sk: '#fbdcc4', gl: 1 }, { h: 6, hc: '#5a2f28', sk: '#f5cfb0', gl: 0 }, { h: 1, hc: '#24242e', sk: '#dba67c', gl: 1 }, { bot: 1, h: 'a', hc: '#ffd43b', sk: '#d5dcef' }, { bot: 1, h: 'b', hc: '#ff6f91', sk: '#f3e3c8' }, { bot: 1, h: 'c', hc: '#35c79a', sk: '#b9c6dd' }];
 const dk = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = v => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
   let uid = 0;
+  function robot(n, mood, o, bg) {
+    const m = n.sk, e = o.tired ? 3 : 7, y = o.tired ? 58 : 55, col = n.hc, ant = { a: `<path d="M60 34V18" stroke="${dk(m, -0.3)}" stroke-width="4"/><circle cx="60" cy="16" r="6" fill="${col}"/>`, b: `<path d="M44 34L36 18M76 34L84 18" stroke="${dk(m, -0.3)}" stroke-width="4"/><circle cx="36" cy="17" r="5" fill="${col}"/><circle cx="84" cy="17" r="5" fill="${col}"/>`, c: `<path d="M40 36C40 18 80 18 80 36Z" fill="${col}"/>` }[n.h];
+    const mouth = mood > 0 ? '<path d="M51 73Q60 80 69 73" fill="none" stroke="#7df0ff" stroke-width="3" stroke-linecap="round"/>' : mood < 0 ? '<path d="M52 77Q60 71 68 77" fill="none" stroke="#7df0ff" stroke-width="3" stroke-linecap="round"/>' : '<path d="M52 75H68" stroke="#7df0ff" stroke-width="3" stroke-linecap="round"/>';
+    return `<svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" fill="${bg}"/><path d="M0 84L120 58V120H0Z" fill="${dk(n.top, 0.46)}"/><rect x="18" y="96" width="84" height="40" rx="12" fill="${n.top}"/><rect x="52" y="82" width="16" height="16" fill="${dk(m, -0.3)}"/>${ant}<rect x="26" y="50" width="10" height="20" rx="4" fill="${dk(m, -0.24)}"/><rect x="84" y="50" width="10" height="20" rx="4" fill="${dk(m, -0.24)}"/><rect x="31" y="32" width="58" height="54" rx="13" fill="${m}"/><rect x="38" y="44" width="44" height="37" rx="9" fill="#17204f"/><rect x="46" y="${y}" width="8" height="${e}" rx="2" fill="#7df0ff"/><rect x="66" y="${y}" width="8" height="${e}" rx="2" fill="#7df0ff"/>${mouth}${n.worn ? '<path d="M35 38L44 36 41 42ZM76 35L86 38 84 43Z" fill="#a8643a"/><path d="M70 33L74 39 71 43" fill="none" stroke="#6b4630" stroke-width="2"/>' : ''}<path d="M45 96L59 112M75 96L61 112" stroke="${o.lan || '#ffffffd0'}" stroke-width="3.400"/><rect x="51" y="108" width="18" height="16" rx="2" fill="#fff"/></svg>`;
+  }
   function face(n, mood = 0, o = {}) {
     const id = 'f', h = n.h, hc = n.hc, sk = n.sk, bg = o.bg || dk(n.top, 0.62);
+    if (n.bot) return robot(n, mood, o, bg);
     const back = h === 2 ? `<path d="M30 58C28 24 92 24 90 58L94 104H26Z" fill="${hc}"/>` : h === 6 ? `<path d="M29 56C27 22 93 22 91 56L92 80Q88 88 80 86H40Q32 88 28 80Z" fill="${hc}"/>` : h === 3 ? `<circle cx="60" cy="20" r="13" fill="${hc}"/><path d="M34 50C34 26 86 26 86 50V60H34Z" fill="${hc}"/>` : '';
     const front = { 0: `<path d="M34 54C31 26 60 22 76 28 90 33 88 46 86 54 82 46 76 43 66 44 54 46 42 42 38 46Z" fill="${hc}"/>`, 1: `<path d="M35 50C35 28 48 25 60 25S85 28 85 50C81 40 74 37 60 37S39 40 35 50Z" fill="${hc}"/>`, 2: `<path d="M33 62C31 30 46 25 60 25S89 30 87 62C84 48 76 42 62 33 54 44 38 46 33 62Z" fill="${hc}"/>`, 3: `<path d="M35 54C34 30 48 26 60 26S86 30 85 54C80 42 70 38 60 38S40 42 35 54Z" fill="${hc}"/>`, 4: `<path d="M34 58C31 48 33 42 38 41 37 48 38 54 38 62ZM86 58C89 48 87 42 82 41 83 48 82 54 82 62Z" fill="${hc}"/><path d="M52 31Q56 24 62 30M60 31Q66 25 70 32" stroke="${hc}" stroke-width="1.6" fill="none"/>`, 5: `<path d="M33 60C30 32 44 25 60 25S90 32 87 60C86 48 78 42 60 33 42 42 34 48 33 60Z" fill="${hc}"/>`, 6: `<path d="M32 60C30 30 46 24 60 24S90 30 88 60L84 47H36Z" fill="${hc}"/>` }[h];
     const m = mood > 0 ? '<path d="M51 73Q60 82 69 73" fill="none" stroke="#8c3a30" stroke-width="2.6" stroke-linecap="round"/>' : mood < 0 ? '<path d="M52 78Q60 71 68 78" fill="none" stroke="#8c3a30" stroke-width="2.6" stroke-linecap="round"/>' : '<path d="M53 75.500H67" stroke="#8c3a30" stroke-width="2.6" stroke-linecap="round"/>';
     const b = mood < 0 ? ['44 52L54 55', '76 52L66 55'] : mood > 0 ? ['44 51Q49 48 54 51', '66 51Q71 48 76 51'] : ['44 52H54', '66 52H76'];
-    return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs><clipPath id="${id}"><path d="M12 122C13 96 38 90 60 90S107 96 108 122Z"/></clipPath></defs><rect width="120" height="120" fill="${bg}"/><path d="M0 84L120 58V120H0Z" fill="${dk(n.top, 0.46)}"/>${back}<path d="M12 122C13 96 38 90 60 90S107 96 108 122Z" fill="${n.top}"/><path d="M66 86H112V124H78Z" fill="${dk(n.top, -0.18)}" clip-path="url(#${id})"/><path d="M52 78H68V92Q60 101 52 92Z" fill="${dk(sk, -0.14)}"/><ellipse cx="34.500" cy="61" rx="4.500" ry="6" fill="${sk}"/><ellipse cx="85.500" cy="61" rx="4.500" ry="6" fill="${dk(sk, -0.1)}"/><path d="M36 50C36 32 84 32 84 50V62C84 78 72 87 60 87S36 78 36 62Z" fill="${sk}"/><path d="M76 36C84 42 84 50 84 62 84 78 72 87 60 87 74 82 79 66 76 36Z" fill="${dk(sk, -0.09)}"/>${front}
+    return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs><clipPath id="${id}"><path d="M12 122C13 96 38 90 60 90S107 96 108 122Z"/></clipPath></defs><rect width="120" height="120" fill="${bg}"/><path d="M0 84L120 58V120H0Z" fill="${dk(n.top, 0.46)}"/>${back}<path d="M12 122C13 96 38 90 60 90S107 96 108 122Z" fill="${n.top}"/><path d="M66 86H112V124H78Z" fill="${dk(n.top, -0.18)}" clip-path="url(#${id})"/><path d="M52 78H68V92Q60 101 52 92Z" fill="${dk(sk, -0.14)}"/><ellipse cx="34.500" cy="61" rx="4.500" ry="6" fill="${sk}"/><ellipse cx="85.500" cy="61" rx="4.500" ry="6" fill="${dk(sk, -0.1)}"/><path d="M36 50C36 32 84 32 84 50V62C84 78 72 87 60 87S36 78 36 62Z" fill="${sk}"/><path d="M76 36C84 42 84 50 84 62 84 78 72 87 60 87 74 82 79 66 76 36Z" fill="${dk(sk, -0.09)}"/>${front}${n.thin ? `<path d="M55 26Q59 31 58 37M67 27Q69 31 70 37" stroke="${sk}" stroke-width="4" fill="none"/>` : ''}
 <g stroke="#241d33" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M${b[0]}"/><path d="M${b[1]}"/></g><ellipse cx="49" cy="61" rx="2.900" ry="${o.tired ? 2 : 3.700}" fill="#1d1a2c"/><ellipse cx="71" cy="61" rx="2.900" ry="${o.tired ? 2 : 3.700}" fill="#1d1a2c"/>${o.tired ? '<path d="M44 67Q49 70 54 67M66 67Q71 70 76 67" stroke="#7a5a86" stroke-width="2" fill="none" opacity=".7"/>' : ''}${n.gl ? '<g fill="#ffffff30" stroke="#241d33" stroke-width="2.200"><rect x="40" y="54" width="18" height="14" rx="5"/><rect x="62" y="54" width="18" height="14" rx="5"/><path d="M58 60H62"/></g>' : ''}<path d="M60 64Q57 69 61 70" stroke="${dk(sk, -0.28)}" stroke-width="2" fill="none" stroke-linecap="round"/>${m}${o.noLan ? '' : `<path d="M45 93L59 112M75 93L61 112" stroke="${o.lan || '#ffffffd0'}" stroke-width="3.400"/><rect x="51" y="108" width="18" height="16" rx="2" fill="#fff"/>`}</svg>`;
   }
-  const mine = () => { const l = LOOKS[S.look || 0]; return { ...l, h: S.hair < 26 ? 4 : l.h, top: ROLES[S.role].c }; };
+  const mine = () => { const l = LOOKS[S.look || 0]; const low = S.hair < 26, g = SEX_OF[S.look || 0]; return { ...l, h: low && g === 'm' ? 4 : l.h, thin: low && g === 'f', worn: low && g === 'r', top: ROLES[S.role].c }; };
   const pic = (id, mood) => id === 'me' || !id ? face(mine(), mood ?? (S.mind < 30 ? -1 : 0), { tired: S.mind < 45 || S.en < 25, lan: CO().c }) : face(NPC[id] || NPC.adm, mood || 0, { lan: S ? CO().c : '', noLan: ['mom', 'love', 'hunt'].includes(id) });
 
 function hint() {
@@ -1929,7 +1952,7 @@ const DESC = { desk: '你在这栋楼里唯一的一平米。', room: '永远约
   function begin(save) {
     scr = 'main'; day = ''; last = null; tab = 'act'; views.panel = views.go = null;
     if (!ready) { World.init(stage, { arrive, zone(z) { S.loc = z; last = null; if (tab !== 'im') tab = 'act'; marks(); refresh(false); } }); ready = true; }
-    if (save) { S = save; S.loc = 'gate'; free(); handle(null); } else { newGame({ ...pickd }); S.look = pickd.look; draw(); handle(null); }
+    if (save) { S = save; S.loc = 'gate'; free(); handle(null); } else { newGame({ ...pickd }); draw(); handle(null); }
   }
   function arrive(z) {
     if (cur || !S) return; S.loc = z; const i = S.spots.findIndex(s => s.at === z);
@@ -2049,14 +2072,16 @@ const DESC = { desk: '你在这栋楼里唯一的一平米。', room: '永远约
   function buildStart() {
     const p = new Pane(16, W - 32, menu.top), sv = SV.auto(), c0 = COS[pickd.co], r0 = ROLES[pickd.role], b0 = BGS[pickd.bg], bw = 146, bx = W - 16 - bw, y = p.y + 44;
     const tw = bx - 16 - 12; p.y = y + 46; p.text('大厂模拟器', { sz: Math.min(44, Math.floor(tw / 5)), wt: 900, col: '#fff', w: tw + 6, lh: 54 }).gap(6).text('入职之前，先活一遍。开不完的会，讲不清的价值，和一点点不像自己的你。', { sz: 14, col: '#dbe1ff', w: tw });
-    p.op(y - 60, 330, c => { const cx = bx + bw / 2; c.fillStyle = c0.c; c.beginPath(); c.moveTo(cx - 36, y - 60); c.lineTo(cx - 6, y + 36); c.lineTo(cx + 6, y + 36); c.lineTo(cx + 36, y - 60); c.lineTo(cx + 22, y - 60); c.lineTo(cx, y + 12); c.lineTo(cx - 22, y - 60); c.fill(); rect(c, bx + 5, y + 44, bw - 10, 226, '#1a30ad', 16); rect(c, bx, y + 34, bw, 226, '#fff', 16); c.save(); c.beginPath(); rrPath(c, bx, y + 34, bw, 226, 16); c.clip(); rect(c, bx, y + 34, bw, 46, c0.c); c.restore(); rect(c, cx - 22, y + 40, 44, 7, C.blue, 3.5); say(c, c0.n, cx, y + 65, 18, 800, '#fff', 'center'); blit(c, face({ ...LOOKS[pickd.look], top: r0.c }, 1, { lan: c0.c }), cx - 45, y + 90, 90, 13); say(c, pickd.name, cx, y + 199, 20, 800, C.ink, 'center'); say(c, `${r0.n}，${c0.lv[0]}`, cx, y + 222, 12.5, 400, C.dim, 'center'); say(c, `${c0.city}，${b0.n}，${b0.age} 岁`, cx, y + 240, 12.5, 400, C.dim, 'center'); });
+    p.op(y - 60, 330, c => { const cx = bx + bw / 2; c.fillStyle = c0.c; c.beginPath(); c.moveTo(cx - 36, y - 60); c.lineTo(cx - 6, y + 36); c.lineTo(cx + 6, y + 36); c.lineTo(cx + 36, y - 60); c.lineTo(cx + 22, y - 60); c.lineTo(cx, y + 12); c.lineTo(cx - 22, y - 60); c.fill(); rect(c, bx + 5, y + 44, bw - 10, 226, '#1a30ad', 16); rect(c, bx, y + 34, bw, 226, '#fff', 16); c.save(); c.beginPath(); rrPath(c, bx, y + 34, bw, 226, 16); c.clip(); rect(c, bx, y + 34, bw, 46, c0.c); c.restore(); rect(c, cx - 22, y + 40, 44, 7, C.blue, 3.5); say(c, c0.n, cx, y + 65, 18, 800, '#fff', 'center'); blit(c, face({ ...LOOKS[pickd.look], top: r0.c }, 1, { lan: c0.c }), cx - 45, y + 90, 90, 13); say(c, pickd.name, cx, y + 199, 20, 800, C.ink, 'center'); say(c, `${r0.n}，${c0.lv[0]}`, cx, y + 222, 12.5, 400, C.dim, 'center'); say(c, `${SEXES[SEX_OF[pickd.look]].n}，${b0.n}`, cx, y + 240, 12.5, 400, C.dim, 'center'); });
     p.y = Math.max(p.y, y + 278) + 14; const h = t => p.gap(12).text(t, { sz: 20, wt: 800, col: '#fff', lh: 30 }).gap(6);
     if (sv) p.btn('继续上班', () => load(SV.auto(), '接着上班'), { bg: C.yel, col: C.ink, h: 54, sz: 19 }).text(SV.line(sv).join('\n'), { sz: 13.5, col: '#dbe1ff' });
     if (SV.list().some(Boolean)) { h('存档'); slots(p, 1); }
     if (store.get(BK)) p.gap(8).text(`你的最长纪录：坚持了 ${store.get(BK)} 天`, { sz: 14, wt: 600, col: C.yel });
     const O = (g, n, obj, sub) => p.grid(n, 9, Object.entries(obj), ([k]) => ({ bg: pickd[g] === k ? '#fff' : 'rgba(255,255,255,.12)', p: 11, px: 12, hit: () => { pickd[g] = k; startKeep = true; dirty = true; } }), (q, [k, v]) => { const on = pickd[g] === k; q.text(v.n, { sz: 16, wt: 800, col: on ? C.ink : '#fff' }).text(v.d, { sz: 13, lh: 20, col: on ? '#4a5072' : '#dbe1ff' }); if (sub) q.gap(3).text(v.perk, { sz: 12.5, lh: 19, col: on ? '#c0311c' : C.yel }); });
-    h('去哪家'); O('co', 1, COS, 1); h('做什么'); O('role', 1, ROLES, 1); h('你是谁'); O('bg', 1, BGS, 0); h('工牌照片和名字');
-    { const s = (p.w - 40) / 6, Y = p.y; LOOKS.forEach((l, i) => { const x = p.x + i * (s + 8), on = pickd.look === i; p.op(Y, s, c => { blit(c, face({ ...l, top: r0.c }), x, Y, s, 11); if (on) { c.strokeStyle = C.yel; c.lineWidth = 3; c.beginPath(); rrPath(c, x + 1, Y + 1, s - 2, s - 2, 10); c.stroke(); } }); p.hits.push({ x, y: Y, w: s, h: s, f: () => { pickd.look = i; startKeep = true; dirty = true; } }); }); p.y += s + 12; }
+    h('你是'); { const sx = SEX_OF[pickd.look]; p.grid(3, 8, Object.entries(SEXES), ([k]) => ({ bg: sx === k ? '#fff' : 'rgba(255,255,255,.12)', p: 12, px: 6, mh: 46, hit: () => { if (SEX_OF[pickd.look] !== k) pickd.look = SEX_OF.indexOf(k); startKeep = true; dirty = true; } }), (q, [k, v]) => { const cx = q.x + q.w / 2, Y0 = q.y; q.op(Y0, 24, c => say(c, v.n, cx, Y0 + 12, 16, 800, sx === k ? C.ink : '#fff', 'center')); q.y += 24; });
+      const ids = LOOKS.map((l, i) => i).filter(i => SEX_OF[i] === sx), s = Math.min(76, (p.w - 16) / 3), Y = p.y + 2; ids.forEach((i, j) => { const x = p.x + j * (s + 8), on = pickd.look === i; p.op(Y, s, c => { blit(c, face({ ...LOOKS[i], top: r0.c }), x, Y, s, 12); if (on) { c.strokeStyle = C.yel; c.lineWidth = 3; c.beginPath(); rrPath(c, x + 1, Y + 1, s - 2, s - 2, 11); c.stroke(); } }); p.hits.push({ x, y: Y, w: s, h: s, f: () => { pickd.look = i; startKeep = true; dirty = true; } }); }); p.y = Y + s + 10; p.text(`剧情里${SEXES[sx].d}`, { sz: 13, col: '#dbe1ff' }); }
+    h('去哪家'); O('co', 1, COS, 1); h('做什么'); O('role', 1, ROLES, 1); h('什么背景'); O('bg', 1, BGS, 0); h('工牌上的名字');
+    p.text(`你将以${SEXES[SEX_OF[pickd.look]].n}身份，入职${c0.n}，做${r0.n}。`, { sz: 14, col: '#dbe1ff' }).gap(8);
     p.btn(`叫${pickd.name}，换一个`, () => { pickd.name = NAMES[(NAMES.indexOf(pickd.name) + 1) % NAMES.length]; startKeep = true; dirty = true; }, { bg: 'rgba(255,255,255,.16)' }).btn(arm === 'new' ? '再点一次，覆盖旧进度' : '领工牌，入职', () => { if (!SV.auto() || ask('new')) begin(); }, { bg: C.yel, col: C.ink, h: 56, sz: 20 });
     h('怎么玩'); HOW.forEach(t => p.text(t, { sz: 14, col: '#dbe1ff', lh: 23 }).gap(7)); h('成就'); achGrid(p, 1);
     p.gap(10).text('公司、人物和情节都是虚构的讽刺创作，如有雷同，说明大家都一样。', { sz: 13, col: '#b9c4ff' }).gap(12).text(HEALTH, { sz: 12.5, col: '#b9c4ff', lh: 20 }); p.gap(24 + BOT); return p;

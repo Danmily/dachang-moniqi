@@ -17,11 +17,12 @@ const gradeName = i => CO().g[i];
 const lvName = l => CO().lv[l];
 const LAB = { en: '精力', mind: '心态', hair: '发量', boss: '老板信任', rep: '口碑', vis: '曝光', cash: '存款', hum: '人味', kr2: '本职进度', val: '增量价值', work: '项目进度', team: '团队士气', t: '耗时' };
 const npcName = id => id === 'boss' ? bossName() : id === 'hr' ? CO().hr : id === 'me' ? S.name : id === 'big' ? CO().big : NPC[id].n;
+const sex = () => SEXES[SEX_OF[S.look || 0]];
 const live = () => S.proj.filter(p => p.stage < 5);
 
 function fmt(s) {
   const p = live().sort((a, b) => b.stage - a.stage)[0];
-  const m = { boss: bossName(), hr: CO().hr, me: S.name, co: CO().n, val: CO().val, big: CO().big, proj: p ? '「' + p.short + '」' : '你手上那个事' };
+  const m = { boss: bossName(), hr: CO().hr, me: S.name, co: CO().n, val: CO().val, big: CO().big, ta: sex().ta, bro: sex().bro, pal: sex().pal, kid: sex().kid, proj: p ? '「' + p.short + '」' : '你手上那个事' };
   return s.replace(/\{(\w+)\}/g, (a, k) => m[k] ?? a);
 }
 
@@ -44,10 +45,10 @@ const age = () => S.age + Math.floor(S.cyc / 2);
 const salary = () => +(SALARY[S.lvl] * CO().sal * S.mul).toFixed(1);
 
 // ————— 开局 —————
-function newGame({ co, role, bg, name }) {
+function newGame({ co, role, bg, name, look }) {
   const r = ROLES[role], b = BGS[bg];
   S = {
-    v: 1, co, role, bg, name: name || '小王', lvl: 0, cyc: 0, day: 0, min: 600, loc: 'gate',
+    v: 1, co, role, bg, look: look || 0, name: name || '小王', lvl: 0, cyc: 0, day: 0, min: 600, loc: 'gate',
     en: 100, mind: 72, hair: 85, hum: 100, boss: 45, rep: 42, vis: 8, cash: b.cash, kr2: 0, val: 0, ship: 0,
     goal: { k1: 2, k3: 70, amb: 0 }, proj: [], pid: 1, team: [], q: [], meet: [], im: [], spots: [], evAt: [], did: {}, seen: [], know: [], combo: [],
     wind: ri(0, WIND.length - 1), windKnown: 0, bossI: 0, bossAway: [], grades: [], mp: 0, pip: 0, cnt: {}, flags: {}, hunt: 0, bai: 0, fav: {},
@@ -363,7 +364,7 @@ const F = {
   land3() {
     const v = Math.min(110, S.kr2) * 0.3 + S.boss * 0.7 + S.rep * 0.4 + S.ship * 10 + live().length * 4, D = dayNo();
     const go = add => {
-      if (v + add >= 84) { ach('land'); return res('答辩开了 25 分钟，其中 20 分钟在讨论另一个项目。最后有人想起来问：“对了，他转正没问题吧？”没人反对。你转正了，工牌带子的颜色变了，其他什么都没变。', { mind: 10, boss: 3 }, { who: 'boss', mood: 1, title: '恭喜转正' }); }
+      if (v + add >= 84) { ach('land'); return res('答辩开了 25 分钟，其中 20 分钟在讨论另一个项目。最后有人想起来问：“对了，{ta}转正没问题吧？”没人反对。你转正了，工牌带子的颜色变了，其他什么都没变。', { mind: 10, boss: 3 }, { who: 'boss', mood: 1, title: '恭喜转正' }); }
       if (v + add >= 75 || Math.random() < 0.5) { S.flags.risk = 1; return res('“综合来看，还需要再观察一下。”试用期延长。{hr} 说这很常见，她安慰人的语速，和念通知的语速一样。', { mind: -14, boss: -4, hum: -4 }, { who: 'hr', mood: -1, title: '延长试用期' }); }
       S.over = 'nolan'; return res('“你很优秀，只是和我们不太匹配。”从坐下到站起来，一共七分钟。你花了五轮面试进来，用了七分钟出去。', {}, { who: 'hr', mood: -1, title: '不予转正', btn: '交还工牌' });
     };
@@ -378,11 +379,11 @@ const F = {
     const A = [
       ['语言', 'mom', '妈妈问你过年回不回家，你打字：“这个我先对一下，晚点给你同步结论。”发出去之后你看了很久。她回：“好的，妈妈等你同步。”', '撤回，重新说一句人话', '你说：“想回，想吃你做的排骨。”她发来一条十几秒的语音，前面三秒没有声音。'],
       ['名字', 'adm', '快递员让你签字，你写下的是工号。阿姨在旁边笑：“小伙子小姑娘，来的时候都有名字，过一阵就都没了。”', '划掉，写上自己的名字', '你的字有点生疏。那一笔写下去，你想起小学课本的封面。'],
-      ['时间', 'love', '大学室友结婚，请柬三个月前就发了。你看了一眼日历，那天有个“重要但不紧急”的会。你回：“太不巧了，那天有冲突。”他回：“没事，知道你忙。”你们以前睡上下铺。', '把那个会拒掉，去喝喜酒', '你到的时候刚好敬酒。他抱着你说：“我以为你不会来。”那个会后来也没开成。'],
+      ['时间', 'me', `大学室友结婚，请柬三个月前就发了。你看了一眼日历，那天有个“重要但不紧急”的会。你回：“太不巧了，那天有冲突。”${sex().ta}回：“没事，知道你忙。”你们以前睡上下铺。`, '把那个会拒掉，去喝喜酒', '你到的时候刚好敬酒。{ta}抱着你说：“我以为你不会来。”那个会后来也没开成。'],
       ['感受', 'jie', '群里说老方被优化了，下周走。你脑子里第一个念头是：他手上的排期谁来接？第二个念头才是老方。中间隔了大概四秒。', '下楼找老方待一会儿', '老方说：“你能下来，挺好的。上次走的那个人，我也只想到了排期。”'],
       ['镜子', 'me', '体检表上有一栏“兴趣爱好”。你想了五分钟，写了“复盘”。晚上刷牙时，镜子里的人用汇报的表情看着你，好像在等你说第一点。', '把手机关掉，出门走一晚', '你走了很远，路过一家琴行，才想起自己以前会弹吉他。手指按下去很疼，你按了很久。']
     ][q.i];
-    return { who: A[1], mood: -1, tag: `异化：${A[0]}`, title: ['你开始说另一种话', '你忘了写自己的名字', '你没有空了', '你慢了四秒', '你不认识他'][q.i], text: A[2],
+    return { who: A[1], mood: -1, tag: `异化：${A[0]}`, title: ['你开始说另一种话', '你忘了写自己的名字', '你没有空了', '你慢了四秒', `你不认识${sex().ta}`][q.i], text: A[2],
       ch: [{ t: '没时间想这个，继续干活', f: () => res('你划走了通知。过两天就不会再为这种事停下来了，这叫成长，也叫适应。', { boss: 3, kr2: 5, mind: -2 }, { who: 'me', title: '继续' }) },
         { t: A[3], f: () => res(A[4], { hum: 9, mind: 6, boss: -5, t: 30 }, { who: A[1], mood: 1, title: '停了一下' }) }] };
   },
@@ -794,7 +795,7 @@ function endScene() {
 function okSave(s) {
   const num = ['lvl', 'cyc', 'day', 'min', 'en', 'mind', 'hair', 'boss', 'rep', 'vis', 'cash', 'kr2', 'val', 'ship', 'wind', 'age', 'mul'], arr = ['proj', 'team', 'q', 'meet', 'im', 'spots', 'evAt', 'seen', 'know', 'grades', 'log', 'ach', 'bossAway'], obj = ['goal', 'did', 'cnt', 'flags', 'fav'];
   return !!s && s.v === 1 && !s.over && typeof s.name === 'string' && Object.keys(COS).includes(s.co) && Object.keys(ROLES).includes(s.role) && num.every(k => Number.isFinite(s[k])) && arr.every(k => Array.isArray(s[k])) && obj.every(k => s[k] && typeof s[k] === 'object')
-    && Number.isInteger(s.cyc) && s.cyc >= 0 && s.cyc < 200 && Number.isInteger(s.day) && s.day >= 0 && s.day <= 8 && !!COS[s.co].lv[s.lvl] && !!WIND[s.wind];
+    && Number.isInteger(s.cyc) && s.cyc >= 0 && s.cyc < 200 && Number.isInteger(s.day) && s.day >= 0 && s.day <= 8 && !!SEX_OF[s.look || 0] && !!COS[s.co].lv[s.lvl] && !!WIND[s.wind];
 }
 function makeSaves(store) {
   const AUTO = 'duiqi_save_v1', SK = 'duiqi_slots_v1', ok = s => okSave(s) ? s : null, stamp = () => { S.savedAt = Date.now(); };

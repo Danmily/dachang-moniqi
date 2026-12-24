@@ -116,6 +116,13 @@ const World = (() => {
     R(c, X - 12, by + 3 + w * 2, 5, 11, shade(n.top, -0.08), 3); R(c, X + 7, by + 3 - w * 2, 5, 11, shade(n.top, -0.2), 3);
     if (!back) { c.strokeStyle = o.lan || '#ffd43b'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(X - 4, by + 1); c.lineTo(X, by + 9); c.lineTo(X + 4, by + 1); c.stroke(); R(c, X - 3, by + 8, 6, 7, '#fff', 1); }
     const hy = by - 17;
+    if (n.bot) {
+      const ln = (a, b) => { c.strokeStyle = shade(n.sk, -0.3); c.lineWidth = 2; c.beginPath(); c.moveTo(X + a, hy + 1); c.lineTo(X + b, hy - 6); c.stroke(); c.fillStyle = n.hc; c.beginPath(); c.arc(X + b, hy - 7, 2.6, 0, 7); c.fill(); };
+      if (n.h === 'a') ln(0, 0); else if (n.h === 'b') { ln(-5, -8); ln(5, 8); } else R(c, X - 7, hy - 5, 14, 8, n.hc, 5);
+      R(c, X - 12, hy + 6, 24, 7, shade(n.sk, -0.24), 2); R(c, X - 10, hy, 20, 18, n.sk, 5); if (n.worn) R(c, X + 4, hy + 1, 4, 3, '#a8643a', 1);
+      if (!back) { const lx = o.dir === 1 ? 1.5 : o.dir === 3 ? -1.5 : 0; R(c, X - 7.5, hy + 4, 15, 11, '#17204f', 3); R(c, X - 5 + lx, hy + 7, 3, 4, '#7df0ff', 1); R(c, X + 2 + lx, hy + 7, 3, 4, '#7df0ff', 1); }
+      return;
+    }
     if (n.h === 2) R(c, X - 11, hy + 2, 22, 24, n.hc, 9); if (n.h === 6) R(c, X - 11, hy + 1, 22, 18, n.hc, 8); if (n.h === 3) { c.fillStyle = n.hc; c.beginPath(); c.arc(X, hy - 3, 5.5, 0, 7); c.fill(); }
     R(c, X - 9.5, hy, 19, 19, n.sk, 8);
     if (back) { if (n.h === 4) R(c, X - 10, hy + 7, 20, 9, n.hc, 5); else R(c, X - 10, hy - 2, 20, n.h === 2 ? 24 : 17, n.hc, 8); }
@@ -123,6 +130,7 @@ const World = (() => {
       c.fillStyle = n.hc;
       if (n.h === 4) { R(c, X - 10.5, hy + 6, 4, 8, n.hc, 2); R(c, X + 6.5, hy + 6, 4, 8, n.hc, 2); R(c, X - 3, hy - 1, 1.5, 3, n.hc); R(c, X + 1, hy - 1, 1.5, 3, n.hc); }
       else { R(c, X - 10, hy - 2, 20, n.h === 1 ? 5 : 8, n.hc, 5); if (n.h === 5) { R(c, X - 10, hy + 2, 5, 7, n.hc, 3); R(c, X + 5, hy + 2, 5, 7, n.hc, 3); } if (n.h === 0) R(c, X - 10, hy + 2, 8, 6, n.hc, 3); }
+      if (n.thin) { R(c, X - 2, hy - 1, 2, 6, n.sk); R(c, X + 3, hy, 1.5, 5, n.sk); }
       const lx = o.dir === 1 ? 2 : o.dir === 3 ? -2 : 0; R(c, X - 5 + lx, hy + 9, 2.6, 3.4, '#1d2146', 1); R(c, X + 2.6 + lx, hy + 9, 2.6, 3.4, '#1d2146', 1);
       if (n.gl) { c.strokeStyle = '#1d2146'; c.lineWidth = 1; c.strokeRect(X - 6.5 + lx, hy + 8, 5.6, 5.4); c.strokeRect(X + 1 + lx, hy + 8, 5.6, 5.4); }
       R(c, X - 2 + lx, hy + 14.5, 4, 1.4, '#a04a3c', 1);
