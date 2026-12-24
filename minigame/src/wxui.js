@@ -8,8 +8,9 @@
   if (!menu || !menu.width) { const t = (safe.top || 20) + 4; menu = { left: W - 97, top: t, bottom: t + 32, height: 32, width: 87 }; }
   const FF = '"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif', font = (sz, wt) => `${wt} ${sz}px ${FF}`;
   const C = { blue: '#2340e0', deep: '#141c5e', yel: '#ffd43b', red: '#f0432c', paper: '#ffffff', ink: '#14183a', dim: '#5a6080', soft: '#eef1ff', line: '#d5dbf7', good: '#0b7a4b', bad: '#c92f1a', ok: '#0b9a5e' };
-  const KEY = 'duiqi_save_v1', AK = 'duiqi_ach_v1', BK = 'duiqi_best_v1';
-  const store = { get(k) { try { return JSON.parse(wx.getStorageSync(k) || 'null'); } catch (e) { return null; } }, set(k, v) { try { wx.setStorageSync(k, JSON.stringify(v)); } catch (e) { /* 存不下就不存 */ } }, del(k) { try { wx.removeStorageSync(k); } catch (e) { /* 同上 */ } } };
+  const AK = 'duiqi_ach_v1', BK = 'duiqi_best_v1';
+  const store = { get(k) { try { return JSON.parse(wx.getStorageSync(k) || 'null'); } catch (e) { return null; } }, set(k, v) { try { wx.setStorageSync(k, JSON.stringify(v)); return true; } catch (e) { return false; } }, del(k) { try { wx.removeStorageSync(k); } catch (e) { /* 同上 */ } } };
+  const SV = makeSaves(store); let arm = '', warned = 0;
   let scr = 'health', cur = null, tab = 'act', last = null, sample = null, ready = false, feed = [], acts = [], day = '', dirty = true, popText = '', popEnd = 0, flys = [], marked = {};
   const pickd = { co: 'zt', role: 'pm', bg: 'xz', look: 0, name: '小王' };
   const NAMES = ['小王', '小李', '阿成', '小陈', '嘉怡', '子涵', '老周', '阿珍', '浩然', '小满', '一诺', '大鹏'];
@@ -137,13 +138,13 @@
 
   // ————— 主循环 —————
   function handle(r) {
-    if (r === 'restart') { store.del(KEY); return opening(); }
+    if (r === 'restart') { SV.drop(); return opening(); }
     if (r && r.light) { last = r; fly(r.chips); r = null; }
     if (!r) r = next();
     if (r && r.light) return handle(r);
     if (r) show(r); else free();
   }
-  function free() { cur = null; stage.isConnected = true; World.set({ lock: false }); store.set(KEY, S); draw(); }
+  function free() { cur = null; stage.isConnected = true; World.set({ lock: false }); if (!SV.keep() && !warned) { warned = 1; pop('手机存储满了，进度没存上'); } draw(); }
   function draw() {
     const d = S.cyc + '-' + S.day + S.co;
     if (d !== day) { const fresh = day !== ''; day = d; last = null; feed = shuf(FEED).slice(0, 12).map(f => [ri(CO().start - 30, 1380), ...f]).sort((a, b) => b[0] - a[0]); if (fresh || S.loc === 'gate') World.put('gate'); S.loc = 'gate'; if (fresh) tab = 'act'; }
@@ -158,7 +159,7 @@
   function setTab(t) { tab = t; refresh(false); }
   function show(s) {
     cur = s; dlgKeep = false; guard = Date.now() + 160; stage.isConnected = false; World.set({ lock: true }); marks(); dirty = true;
-    if (s.kind === 'end') { store.set(BK, Math.max(store.get(BK) || 0, s.days)); store.del(KEY); store.set(AK, [...new Set([...(store.get(AK) || []), ...S.ach])]); }
+    if (s.kind === 'end') { store.set(BK, Math.max(store.get(BK) || 0, s.days)); SV.drop(); store.set(AK, [...new Set([...(store.get(AK) || []), ...S.ach])]); }
   }
   let dlgKeep = false, guard = 0;
   const choose = c => handle(c.f());
@@ -181,7 +182,7 @@
   const share = () => ({ title: S && S.over ? result() : '入职大厂之前，先活一遍。你能坚持多少天？' });
 
   // ————— 各个页面 —————
-  const TABS = { act: '行动', im: '消息', okr: 'OKR', proj: '项目', me: '小本本' };
+  const TABS = { act: '行动', im: '消息', okr: 'OKR', proj: '项目', me: '小本本', save: '存档' };
   const h2 = (p, t) => p.text(t, { sz: 20, wt: 800, lh: 28 }), h3 = (p, t) => p.gap(14).text(t, { sz: 15, wt: 700 }).gap(5), hintT = (p, t) => p.text(t, { sz: 13.5, col: C.dim }).gap(8), logT = (p, t) => p.text(t, { sz: 13.5, col: C.dim }).gap(6);
   const PANEL = {
     act(p) {
@@ -225,11 +226,30 @@
       for (const b of BIZ) p.side(face(NPC[b]), 42, 11, q => q.text(`${NPC[b].n}  ${NPC[b].t}`, { sz: 14, wt: 600, lh: 21 }).text((S.know.includes(b) ? `吃${NPC[b].like.map(t => TAGS[t]).join('、')}，烦${TAGS[NPC[b].hate]}` : '还没摸清') + (S.fav[b] ? '，对你有好感' : ''), { sz: 13.5, col: C.dim, lh: 20 })).gap(10);
       if (S.team.length) { h3(p, '你带的人'); for (const m of S.team) { p.pair(m.n, `士气 ${m.mo}`).bar(m.mo); logT(p, `${m.tr}，能力 ${Math.round(m.sk * 100)}`); } }
       h3(p, '最近发生的事'); S.log.slice(0, 12).forEach(l => logT(p, `${l.h}  ${l.t}`)); h3(p, '成就'); achGrid(p, 0); p.gap(8);
-      const y = p.y, bw = (p.w - 8) / 2; p.btn('玩法说明', () => info('怎么玩', HOW.join('\n\n')), { w: bw, bg: C.soft, col: C.ink, stay: 1 }); p.y = y; p.btn('重新开始', () => info('重新开始？', '当前这份工作的进度会清空，成就保留。', [{ t: '确定，重新投胎', f: () => 'restart' }, { t: '接着上班', f: () => null }]), { x: p.x + bw + 8, w: bw, bg: C.soft, col: C.ink }); hintT(p.gap(4), '每次自由活动时自动存档，存在这台手机里。');
+      const y = p.y, bw = (p.w - 8) / 2; p.btn('玩法说明', () => info('怎么玩', HOW.join('\n\n')), { w: bw, bg: C.soft, col: C.ink, stay: 1 }); p.y = y; p.btn('重新开始', () => info('重新开始？', '当前这份工作的进度会清空，成就和手动存档保留。', [{ t: '确定，重新投胎', f: () => 'restart' }, { t: '接着上班', f: () => null }]), { x: p.x + bw + 8, w: bw, bg: C.soft, col: C.ink });
+    },
+    save(p) {
+      h2(p, '存档'); hintT(p.gap(4), '每走一步都会自动保存，下次点“继续上班”就能接着玩。想多留几个节点，可以手动存 3 份。'); slots(p, 0);
+      p.gap(6).btn('保存并回到主页', () => { SV.keep(); opening(); }, { bg: C.soft, col: C.ink }); hintT(p.gap(4), '存档只在这台手机里，删除小游戏会一起清掉。');
     }
   };
-  const HOW = ['半年一个绩效周期，浓缩成 8 个关键工作日。每天在园区里走动、干活、开会、回消息，时间和精力都有限。', '想拿高绩效要造增量：打听风向，回工位拼增量点，说服业务方，催权限，抢排期，开发，等数据。任何一步都可能黄掉。', '每个业务方吃的话术不一样，去茶水间、食堂打听，能少挨很多骂。', '绩效是强制排名。攒够两次 M+ 参加晋升答辩，升级后开始带人，也要给别人打低绩效。连续两次 M- 会被请进小会议室。', '心态或发量归零会出事。准点下班有代价，不下班也有。', '前半年是试用期，要过 landing 沟通和转正答辩，过不了就得走。', '你会一点点变得不像自己。任何时候都可以离职，看看你能坚持多少天。'];
+  const HOW = ['半年一个绩效周期，浓缩成 8 个关键工作日。每天在园区里走动、干活、开会、回消息，时间和精力都有限。', '想拿高绩效要造增量：打听风向，回工位拼增量点，说服业务方，催权限，抢排期，开发，等数据。任何一步都可能黄掉。', '每个业务方吃的话术不一样，去茶水间、食堂打听，能少挨很多骂。', '绩效是强制排名。攒够两次 M+ 参加晋升答辩，升级后开始带人，也要给别人打低绩效。连续两次 M- 会被请进小会议室。', '心态或发量归零会出事。准点下班有代价，不下班也有。', '前半年是试用期，要过 landing 沟通和转正答辩，过不了就得走。', '你会一点点变得不像自己。任何时候都可以离职，看看你能坚持多少天。', '进度自动保存，也可以在“存档”里手动存 3 份。'];
   function info(title, text, ch) { show({ who: 'me', title, text, ch: ch || [{ t: '回去', f: () => null }] }); }
+  // 危险操作要点两次：第一次只变提示
+  function ask(k) { if (arm === k) { arm = ''; return true; } arm = k; redraw(); return false; }
+  function redraw() { if (S) refresh(true); else { startKeep = true; dirty = true; } }
+  function load(s, msg) { const old = SV.auto(); try { begin(s); pop(msg); } catch (e) { console.error(e); if (old) store.set('duiqi_save_v1', old); else SV.drop(); opening(); pop('这份存档坏了，读不出来'); } }
+  function slots(p, dark) {
+    SV.list().forEach((s, i) => {
+      if (!S && !s) return; const l = s && SV.line(s), sub = dark ? '#dbe1ff' : C.dim;
+      p.card({ bg: dark ? 'rgba(255,255,255,.12)' : C.soft }, q => {
+        q.text(`存档 ${i + 1}`, { sz: 15, wt: 700, col: dark ? '#fff' : C.ink }); if (s) q.text(l[0], { sz: 14, col: dark ? '#fff' : C.ink }); q.text(s ? l[1] : '空的', { sz: 13, col: sub }).gap(8);
+        const B = []; if (S) B.push(['put', s ? '覆盖' : '存到这里', () => { if (s && !ask('put' + i)) return; const ok = SV.put(i); redraw(); pop(ok ? `已存到存档 ${i + 1}` : '手机存储满了，没存上'); }]);
+        if (s) B.push(['load', '读取', () => { if ((S || SV.auto()) && !ask('load' + i)) return; load(s, `已读取存档 ${i + 1}`); }], ['del', '删除', () => { if (ask('del' + i)) { SV.del(i); redraw(); pop('已删除'); } }]);
+        const y = q.y, w = (q.w - 8 * (B.length - 1)) / B.length; B.forEach(([k, t, f], j) => { const on = arm === k + i; q.y = y; q.btn(on ? '再点确认' : t, f, { x: q.x + j * (w + 8), w, h: 40, sz: 14, bg: on ? C.yel : dark ? 'rgba(255,255,255,.2)' : !s ? C.blue : '#fff', col: on ? C.ink : dark || !s ? '#fff' : C.ink }); }); q.y -= 8;
+      });
+    });
+  }
   function achGrid(p, dark) {
     const a = new Set([...(store.get(AK) || []), ...(S ? S.ach : [])]);
     p.grid(2, 8, Object.entries(ACH), ([k]) => ({ bg: a.has(k) ? C.yel : dark ? 'rgba(255,255,255,.1)' : C.soft }), (q, [k, [n, d]]) => { const on = a.has(k), col = on ? C.ink : dark ? '#b9c4ff' : C.dim; q.text(on ? n : '未解锁', { sz: 14, wt: 700, col, lh: 21 }).text(on ? d : d.replace(/[^，。 ]/g, (c, i) => i < 2 ? c : '·').slice(0, 9), { sz: 12.5, col, lh: 18 }); });
@@ -266,16 +286,17 @@
   function tiles(p, a) { p.grid(4, 7, a, () => ({ bg: C.soft, px: 8 }), (q, [v, l, col]) => { const sz = measure(v, 18, 800) > q.w ? 14 : 18; q.text(v, { sz, wt: 800, col: col || C.ink, lh: 25 }).text(l, { sz: 11.5, col: C.dim, lh: 17 }); }); }
 
   function buildStart() {
-    const p = new Pane(16, W - 32, menu.top), sv = store.get(KEY), c0 = COS[pickd.co], r0 = ROLES[pickd.role], b0 = BGS[pickd.bg], bw = 146, bx = W - 16 - bw, y = p.y + 44;
+    const p = new Pane(16, W - 32, menu.top), sv = SV.auto(), c0 = COS[pickd.co], r0 = ROLES[pickd.role], b0 = BGS[pickd.bg], bw = 146, bx = W - 16 - bw, y = p.y + 44;
     const tw = bx - 16 - 12; p.y = y + 46; p.text('大厂模拟器', { sz: Math.min(44, Math.floor(tw / 5)), wt: 900, col: '#fff', w: tw + 6, lh: 54 }).gap(6).text('入职之前，先活一遍。开不完的会，讲不清的价值，和一点点不像自己的你。', { sz: 14, col: '#dbe1ff', w: tw });
     p.op(y - 60, 330, c => { const cx = bx + bw / 2; c.fillStyle = c0.c; c.beginPath(); c.moveTo(cx - 36, y - 60); c.lineTo(cx - 6, y + 36); c.lineTo(cx + 6, y + 36); c.lineTo(cx + 36, y - 60); c.lineTo(cx + 22, y - 60); c.lineTo(cx, y + 12); c.lineTo(cx - 22, y - 60); c.fill(); rect(c, bx + 5, y + 44, bw - 10, 226, '#1a30ad', 16); rect(c, bx, y + 34, bw, 226, '#fff', 16); c.save(); c.beginPath(); rrPath(c, bx, y + 34, bw, 226, 16); c.clip(); rect(c, bx, y + 34, bw, 46, c0.c); c.restore(); rect(c, cx - 22, y + 40, 44, 7, C.blue, 3.5); say(c, c0.n, cx, y + 65, 18, 800, '#fff', 'center'); blit(c, face({ ...LOOKS[pickd.look], top: r0.c }, 1, { lan: c0.c }), cx - 45, y + 90, 90, 13); say(c, pickd.name, cx, y + 199, 20, 800, C.ink, 'center'); say(c, `${r0.n}，${c0.lv[0]}`, cx, y + 222, 12.5, 400, C.dim, 'center'); say(c, `${c0.city}，${b0.n}，${b0.age} 岁`, cx, y + 240, 12.5, 400, C.dim, 'center'); });
     p.y = Math.max(p.y, y + 278) + 14; const h = t => p.gap(12).text(t, { sz: 20, wt: 800, col: '#fff', lh: 30 }).gap(6);
-    if (sv && sv.v === 1) p.btn('继续上班', () => begin(store.get(KEY)), { bg: C.yel, col: C.ink, h: 54, sz: 19 }).text(`${sv.name}，${COS[sv.co].n}${ROLES[sv.role].n}，${COS[sv.co].lv[sv.lvl]}，第 ${sv.cyc + 1} 个半年`, { sz: 13.5, col: '#dbe1ff' });
+    if (sv) p.btn('继续上班', () => load(SV.auto(), '接着上班'), { bg: C.yel, col: C.ink, h: 54, sz: 19 }).text(SV.line(sv).join('\n'), { sz: 13.5, col: '#dbe1ff' });
+    if (SV.list().some(Boolean)) { h('存档'); slots(p, 1); }
     if (store.get(BK)) p.gap(8).text(`你的最长纪录：坚持了 ${store.get(BK)} 天`, { sz: 14, wt: 600, col: C.yel });
     const O = (g, n, obj, sub) => p.grid(n, 9, Object.entries(obj), ([k]) => ({ bg: pickd[g] === k ? '#fff' : 'rgba(255,255,255,.12)', p: 11, px: 12, hit: () => { pickd[g] = k; startKeep = true; dirty = true; } }), (q, [k, v]) => { const on = pickd[g] === k; q.text(v.n, { sz: 16, wt: 800, col: on ? C.ink : '#fff' }).text(v.d, { sz: 13, lh: 20, col: on ? '#4a5072' : '#dbe1ff' }); if (sub) q.gap(3).text(v.perk, { sz: 12.5, lh: 19, col: on ? '#c0311c' : C.yel }); });
     h('去哪家'); O('co', 1, COS, 1); h('做什么'); O('role', 1, ROLES, 1); h('你是谁'); O('bg', 1, BGS, 0); h('工牌照片和名字');
     { const s = (p.w - 40) / 6, Y = p.y; LOOKS.forEach((l, i) => { const x = p.x + i * (s + 8), on = pickd.look === i; p.op(Y, s, c => { blit(c, face({ ...l, top: r0.c }), x, Y, s, 11); if (on) { c.strokeStyle = C.yel; c.lineWidth = 3; c.beginPath(); rrPath(c, x + 1, Y + 1, s - 2, s - 2, 10); c.stroke(); } }); p.hits.push({ x, y: Y, w: s, h: s, f: () => { pickd.look = i; startKeep = true; dirty = true; } }); }); p.y += s + 12; }
-    p.btn(`叫${pickd.name}，换一个`, () => { pickd.name = NAMES[(NAMES.indexOf(pickd.name) + 1) % NAMES.length]; startKeep = true; dirty = true; }, { bg: 'rgba(255,255,255,.16)' }).btn('领工牌，入职', () => begin(), { bg: C.yel, col: C.ink, h: 56, sz: 20 });
+    p.btn(`叫${pickd.name}，换一个`, () => { pickd.name = NAMES[(NAMES.indexOf(pickd.name) + 1) % NAMES.length]; startKeep = true; dirty = true; }, { bg: 'rgba(255,255,255,.16)' }).btn(arm === 'new' ? '再点一次，覆盖旧进度' : '领工牌，入职', () => { if (!SV.auto() || ask('new')) begin(); }, { bg: C.yel, col: C.ink, h: 56, sz: 20 });
     h('怎么玩'); HOW.forEach(t => p.text(t, { sz: 14, col: '#dbe1ff', lh: 23 }).gap(7)); h('成就'); achGrid(p, 1);
     p.gap(10).text('公司、人物和情节都是虚构的讽刺创作，如有雷同，说明大家都一样。', { sz: 13, col: '#b9c4ff' }).gap(12).text(HEALTH, { sz: 12.5, col: '#b9c4ff', lh: 20 }); p.gap(24 + BOT); return p;
   }
@@ -315,8 +336,8 @@
     if (scr === 'health') { rect(c, 0, 0, W, H, C.blue); say(c, '大厂模拟器', W / 2, H * 0.36, 46, 900, '#fff', 'center'); HEALTH.split('\n').forEach((l, i) => say(c, l, W / 2, H * 0.36 + 74 + i * 26, i ? 14 : 15.5, i ? 400 : 700, i ? '#dbe1ff' : '#fff', 'center')); return; }
     if (scr === 'start') { rect(c, 0, 0, W, H, C.blue); if (views.start) drawView(c, views.start); }
     else {
-      paintHud(c); paintMap(c); rect(c, 0, TABY, W, 44, C.soft); rect(c, 0, PANY, W, H - PANY, C.paper); const un = imList().filter(i => !i.done).length, tw = W / 5;
-      Object.entries(TABS).forEach(([k, n], i) => { const on = k === tab; if (on) { rect(c, i * tw, TABY, tw, 44, C.paper); rect(c, i * tw, TABY, tw, 3, C.blue); } say(c, n, (i + 0.5) * tw, TABY + 23, 14.5, 600, on ? C.ink : C.dim, 'center'); if (k === 'im' && un) { rect(c, (i + 1) * tw - 23, TABY + 5, 18, 18, C.red, 9); say(c, un + '', (i + 1) * tw - 14, TABY + 14.5, 11.5, 700, '#fff', 'center'); } });
+      paintHud(c); paintMap(c); rect(c, 0, TABY, W, 44, C.soft); rect(c, 0, PANY, W, H - PANY, C.paper); const un = imList().filter(i => !i.done).length, tw = W / Object.keys(TABS).length;
+      Object.entries(TABS).forEach(([k, n], i) => { const on = k === tab; if (on) { rect(c, i * tw, TABY, tw, 44, C.paper); rect(c, i * tw, TABY, tw, 3, C.blue); } say(c, n, (i + 0.5) * tw, TABY + 23, 14.5, 600, on ? C.ink : C.dim, 'center'); if (k === 'im' && un) { rect(c, (i + 1) * tw - 17, TABY + 4, 16, 16, C.red, 8); say(c, un + '', (i + 1) * tw - 9, TABY + 12.5, 10.5, 700, '#fff', 'center'); } });
       if (views.panel) drawView(c, views.panel);
       if (cur && views.dlg) { const v = views.dlg; rect(c, 0, 0, W, H, 'rgba(11,16,64,.72)'); rect(c, 0, v.y, W, v.h + 20, C.paper, 18); drawView(c, v); }
     }
@@ -337,8 +358,8 @@
   wx.onTouchEnd(e => {
     const p = press; if (!p || at(e).id !== p.id) return; press = null; need = true; if (p.v && Date.now() - p.t > 90) p.v.v = 0;
     if (p.moved || p.scr !== scr || p.cur !== cur || Date.now() < guard) return;
-    if (p.v) { if (p.hit) p.hit.f(); return; } if (scr !== 'main' || cur) return;
-    if (p.y >= TABY && p.y < PANY) setTab(Object.keys(TABS)[Math.min(4, Math.floor(p.x / W * 5))]); else if (p.y >= MAPY && p.y < TABY && tapMap) tapMap({ clientX: p.x, clientY: p.y - MAPY });
+    if (p.v) { if (p.hit) { const a = arm; p.hit.f(); if (a && arm === a) { arm = ''; redraw(); } } return; } if (scr !== 'main' || cur) return;
+    if (p.y >= TABY && p.y < PANY) { const K = Object.keys(TABS); arm = ''; setTab(K[Math.min(K.length - 1, Math.floor(p.x / W * K.length))]); } else if (p.y >= MAPY && p.y < TABY && tapMap) tapMap({ clientX: p.x, clientY: p.y - MAPY });
   });
   if (wx.onTouchCancel) wx.onTouchCancel(() => { press = null; need = true; });
 
@@ -352,7 +373,7 @@
     else if (scr === 'main' && (mapDirty || flys.length) && !cur) { mapDirty = false; ctx.setTransform(D, 0, 0, D, 0, 0); ctx.globalAlpha = 1; paintMap(ctx); if (popText) need = true; }
   }
   if (wx.showShareMenu) wx.showShareMenu({ withShareTicket: false }); if (wx.onShareAppMessage) wx.onShareAppMessage(share);
-  wx.onShow(() => { need = true; if (S && scr === 'main' && !cur) World.set({}); }); wx.onHide(() => { if (S && !S.over && !cur) store.set(KEY, S); });
+  wx.onShow(() => { need = true; if (S && scr === 'main' && !cur) World.set({}); }); wx.onHide(() => { if (S && !S.over && !cur) SV.keep(); });
   setTimeout(() => { if (scr === 'health') opening(); }, 2600);
   if (typeof __TEST__ !== 'undefined') __TEST__({ get S() { return S; }, get cur() { return cur; }, get scr() { return scr; }, views, show, handle, setTab, World, layout, paint, TABS, wrap, measure, isDirty: () => dirty });
   loop();

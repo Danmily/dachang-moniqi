@@ -789,3 +789,25 @@ function endScene() {
   const e = ENDS[S.over]; if (S.hum >= 70 && dayNo() > 100) ach('self');
   return { kind: 'end', who: 'me', title: e[0], text: (S.why ? S.why + '\n' : '') + e[1], foot: e[2] + '\n\n' + lesson(), days: dayNo(), ch: cont('再活一次', () => 'restart') };
 }
+
+// ————— 存档：1 个自动位加 3 个手动位，两个版本共用。store 由界面层提供 —————
+function okSave(s) {
+  const num = ['lvl', 'cyc', 'day', 'min', 'en', 'mind', 'hair', 'boss', 'rep', 'vis', 'cash', 'kr2', 'val', 'ship', 'wind', 'age', 'mul'], arr = ['proj', 'team', 'q', 'meet', 'im', 'spots', 'evAt', 'seen', 'know', 'grades', 'log', 'ach', 'bossAway'], obj = ['goal', 'did', 'cnt', 'flags', 'fav'];
+  return !!s && s.v === 1 && !s.over && typeof s.name === 'string' && Object.keys(COS).includes(s.co) && Object.keys(ROLES).includes(s.role) && num.every(k => Number.isFinite(s[k])) && arr.every(k => Array.isArray(s[k])) && obj.every(k => s[k] && typeof s[k] === 'object')
+    && Number.isInteger(s.cyc) && s.cyc >= 0 && s.cyc < 200 && Number.isInteger(s.day) && s.day >= 0 && s.day <= 8 && !!COS[s.co].lv[s.lvl] && !!WIND[s.wind];
+}
+function makeSaves(store) {
+  const AUTO = 'duiqi_save_v1', SK = 'duiqi_slots_v1', ok = s => okSave(s) ? s : null, stamp = () => { S.savedAt = Date.now(); };
+  const list = () => { const a = store.get(SK); return [0, 1, 2].map(i => ok(Array.isArray(a) ? a[i] : null)); };
+  return {
+    auto: () => ok(store.get(AUTO)), list,
+    keep() { stamp(); return store.set(AUTO, S); },
+    drop() { store.del(AUTO); },
+    put(i) { stamp(); const a = list(); a[i] = S; return store.set(SK, a); },
+    del(i) { const a = list(); a[i] = null; return store.set(SK, a); },
+    line(s) {
+      const d = Math.round((theDate(s.cyc, s.day) - theDate(0, 0)) / 864e5) + 1, t = s.savedAt && new Date(s.savedAt), z = n => String(n).padStart(2, '0');
+      return [`${s.name}，${COS[s.co].n}${ROLES[s.role].n}`, `${COS[s.co].lv[s.lvl]}，坚持了 ${d} 天${t ? `，${t.getMonth() + 1}月${t.getDate()}日 ${z(t.getHours())}:${z(t.getMinutes())} 存` : ''}`];
+    }
+  };
+}

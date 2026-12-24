@@ -2,7 +2,9 @@
 // 界面层：把 engine 返回的场景画出来，并把玩家的选择交回去。
 {
   const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const KEY = 'duiqi_save_v1', AK = 'duiqi_ach_v1', BK = 'duiqi_best_v1', store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 隐私模式下不存档 */ } }, del(k) { try { localStorage.removeItem(k); } catch { /* 同上 */ } } };
+  const AK = 'duiqi_ach_v1', BK = 'duiqi_best_v1', store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; /* 隐私模式或空间满 */ } }, del(k) { try { localStorage.removeItem(k); } catch { /* 同上 */ } } };
+  const SV = makeSaves(store);
+  let arm = '', was = '', warned = 0, code = '', codeIn = '';
   let cur = null, tab = 'act', last = null, sample = null, busy = null, ready = false, feed = [], popT = 0;
   const pickd = { co: 'zt', role: 'pm', bg: 'xz', look: 0, name: '' };
   const LOOKS = [{ h: 0, hc: '#2b2438', sk: '#f6cfae', gl: 1 }, { h: 2, hc: '#3a2420', sk: '#fbdac2', gl: 0 }, { h: 5, hc: '#1f1f28', sk: '#ecbd93', gl: 0 }, { h: 3, hc: '#2c1b3a', sk: '#fbdcc4', gl: 1 }, { h: 6, hc: '#5a2f28', sk: '#f5cfb0', gl: 0 }, { h: 1, hc: '#24242e', sk: '#dba67c', gl: 1 }];
@@ -27,15 +29,16 @@
   // ————— 主循环 —————
   function handle(r) {
     if (busy) { busy.abort(); busy = null; }
-    if (r === 'restart') { store.del(KEY); return opening(); }
+    if (r === 'restart') { SV.drop(); return opening(); }
     if (r && r.light) { last = r; fly(r.chips); r = null; }
     if (!r) r = next();
     if (r && r.light) return handle(r);
     if (r) show(r); else free();
   }
   function free() {
-    cur = null; $('#dlg').hidden = true; World.set({ lock: false }); store.set(KEY, S); draw();
+    cur = null; $('#dlg').hidden = true; World.set({ lock: false }); autosave(); draw();
   }
+  function autosave() { if (!SV.keep() && !warned) { warned = 1; pop('这个浏览器不让存档，关掉页面进度会丢。可以在“存档”里复制存档码'); } }
   let day = '';
   function draw() {
     const d = S.cyc + '-' + S.day + S.co; if (d !== day) { const fresh = day !== ''; day = d; last = null; feed = shuf(FEED).slice(0, 12).map(f => [ri(CO().start - 30, 1380), ...f]).sort((a, b) => b[0] - a[0]); if (fresh || S.loc === 'gate') World.put('gate'); S.loc = 'gate'; if (fresh) tab = 'act'; }
@@ -77,11 +80,47 @@
   }
 
   // ————— 右侧面板 —————
-  const TABS = { act: '行动', im: '消息', okr: 'OKR', proj: '项目', me: '小本本' };
+  const TABS = { act: '行动', im: '消息', okr: 'OKR', proj: '项目', me: '小本本', save: '存档' };
   function panel() {
     const un = imList().filter(i => !i.done).length;
     $('#tabs').innerHTML = Object.entries(TABS).map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${n}${k === 'im' && un ? `<i>${un}</i>` : ''}</button>`).join('');
     $('#panel').innerHTML = PANEL[tab]();
+  }
+  // ————— 存档 —————
+  const hm2 = t => { const d = new Date(t || Date.now()); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  function slots() {
+    const B = (k, i, t, warn, c = '') => `<button class="btn ${c}${arm === k + i ? ' y' : ''}" data-sv="${k}" data-i="${i}">${arm === k + i ? warn : t}</button>`;
+    return `<div class="slots">${SV.list().map((s, i) => { const l = s && SV.line(s); return S || s ? `<div class="slot"><b>存档 ${i + 1}</b><p>${s ? `${esc(l[0])}<br><small>${esc(l[1])}</small>` : '<small>空的</small>'}</p><div class="row">${S ? B('put', i, s ? '覆盖' : '存到这里', '再点一次，覆盖它', s ? '' : 'p') : ''}${s ? B('load', i, '读取', '再点一次，放弃当前进度') + B('del', i, '删除', '再点一次，删掉它') : ''}</div></div>` : ''; }).join('')}</div>`;
+  }
+  const codeBox = () => `<div class="row"><input id="code" autocomplete="off" spellcheck="false" placeholder="粘贴存档码" aria-label="存档码" value="${esc(codeIn)}"><button class="btn${arm === 'imp' ? ' y' : ''}" data-sv="imp">${arm === 'imp' ? '再点一次，放弃当前进度' : '用存档码继续'}</button></div>`;
+  // 危险操作要点两次：第一次只变提示
+  function ask(k) { if (was === k) return true; arm = k; redraw(); return false; }
+  function redraw() { if (S) panel(); else { const y = $('#start').scrollTop; form(); $('#start').scrollTop = y; } const m = /^(\D+)(\d?)$/.exec(arm); if (m) (m[1] === 'new' ? $('[data-m="new"]') : $(`[data-sv="${m[1]}"]${m[2] ? `[data-i="${m[2]}"]` : ''}`))?.focus({ preventScroll: true }); }
+  const pipe = async (u8, T) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(T)).arrayBuffer());
+  async function pack(s) {
+    let b = new TextEncoder().encode(JSON.stringify(s)), h = 'DC0.'; try { b = await pipe(b, new CompressionStream('gzip')); h = 'DC1.'; } catch { /* 旧浏览器不压缩 */ }
+    let t = ''; for (const x of b) t += String.fromCharCode(x); return h + btoa(t);
+  }
+  // 存档码可能来自别人：去掉能拼出网页标签的字符，再检查结构
+  const clean = o => typeof o === 'string' ? o.replace(/[<>&"'`]/g, '') : Array.isArray(o) ? o.map(clean) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [clean(k), clean(v)])) : o;
+  async function unpack(t) {
+    const m = /DC([01])\.([A-Za-z0-9+/=]+)/.exec(t.replace(/\s/g, '')); if (!m || m[2].length > 4e5) return null;
+    try { let b = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0)); if (m[1] === '1') b = await pipe(b, new DecompressionStream('gzip')); const s = clean(JSON.parse(new TextDecoder().decode(b))); return okSave(s) ? s : null; } catch { return null; }
+  }
+  function load(s, msg) {
+    const old = SV.auto(); try { begin(s); pop(msg); } catch (e) { console.error(e); if (old) store.set('duiqi_save_v1', old); else SV.drop(); opening(); pop('这份存档坏了，读不出来'); }
+  }
+  async function saveAct(k, i) {
+    if (cur) return; const busyGame = S || SV.auto();
+    if (k === 'put') { if (SV.list()[i] && !ask('put' + i)) return; const ok = SV.put(i); redraw(); pop(ok ? `已存到存档 ${i + 1}` : '没存上，浏览器不让保存'); }
+    else if (k === 'load') { const s = SV.list()[i]; if (s && (!busyGame || ask('load' + i))) load(s, `已读取存档 ${i + 1}`); }
+    else if (k === 'del') { if (ask('del' + i)) { SV.del(i); redraw(); pop('已删除'); } }
+    else if (k === 'home') { SV.keep(); opening(); }
+    else if (k === 'copy') { const c = code || await pack(S); try { await navigator.clipboard.writeText(c); pop('存档码已复制，发给自己留着'); } catch { codeIn = c; redraw(); $('#code')?.select(); pop('复制失败，请手动复制输入框里的内容'); } }
+    else if (k === 'imp') {
+      const sure = was === 'imp', s = await unpack(codeIn); if (cur) return; if (!s) return pop(codeIn.trim() ? '存档码不对，检查一下有没有复制全' : '先把存档码粘贴进来');
+      if (busyGame && !sure) { arm = 'imp'; return redraw(); } codeIn = ''; load(s, '接上了，继续上班');
+    }
   }
   const DESC = { desk: '你在这栋楼里唯一的一平米。', room: '永远约不到，约到了也没结论。', boss: '门开着的时候不一定是好事。', biz: '这里的每个人都会问你：价值是什么？', dev: '键盘声很密，没人抬头。', sec: '所有权限的起点和终点。', tea: '公司真正的信息中枢。', food: '全天最有盼头的地方。', wc: '唯一没有会议邀请的房间。', stair: '打电话、面试、发呆，都在这儿。', gym: '器材很新，因为没人用。', hr: '她永远在微笑。', gate: '进来容易，出去看时间。' };
   let acts = [];
@@ -112,7 +151,11 @@
       const w = WIND[S.wind];
       return `<h2>小本本</h2><div class="kr"><div><span>还剩多少自己</span><span>${S.hum}%</span></div>${pct(S.hum)}<p class="hint">入职第 ${dayNo()} 天。加班、说套话、违背本心都会磨掉人味。</p></div><h3>战略风向</h3><p class="hint">${S.windKnown ? `「${w.a}」加「${w.c}」。${w.s}。` : '还不清楚，去茶水间打听。'}</p><h3>业务方的脾气</h3>` + BIZ.map(b => `<div class="ppl">${face(NPC[b])}<div><b>${NPC[b].n}</b>　<span>${NPC[b].t}</span><br><span>${S.know.includes(b) ? `吃${NPC[b].like.map(t => TAGS[t]).join('、')}，烦${TAGS[NPC[b].hate]}` : '还没摸清'}${S.fav[b] ? '，对你有好感' : ''}</span></div></div>`).join('') +
         (S.team.length ? `<h3>你带的人</h3>${S.team.map(m => `<div class="kr"><div><span>${m.n}</span><span>士气 ${m.mo}</span></div>${pct(m.mo)}<p class="log">${m.tr}，能力 ${Math.round(m.sk * 100)}</p></div>`).join('')}` : '') +
-        `<h3>最近发生的事</h3>${S.log.slice(0, 12).map(l => `<p class="log"><b>${l.h}</b>　${esc(l.t)}</p>`).join('')}<h3>成就</h3>${achGrid()}<div class="row"><button class="btn" data-m="how">玩法说明</button><button class="btn" data-m="reset">重新开始</button></div><p class="hint" style="margin-top:12px">每次自由活动时自动存档，存在这台设备的浏览器里。</p>`;
+        `<h3>最近发生的事</h3>${S.log.slice(0, 12).map(l => `<p class="log"><b>${l.h}</b>　${esc(l.t)}</p>`).join('')}<h3>成就</h3>${achGrid()}<div class="row"><button class="btn" data-m="how">玩法说明</button><button class="btn" data-m="reset">重新开始</button></div>`;
+    },
+    save() {
+      code = ''; const s = S; pack(s).then(c => { if (S === s) code = c; });
+      return `<h2>存档</h2><p class="hint">${warned ? '这个浏览器不让保存，请复制下面的存档码。' : `每走一步都会自动保存，上次是 ${hm2(S.savedAt)}。关掉页面，下次点“继续上班”就能接着玩。`}</p>${slots()}<h3>存档码</h3><p class="hint">换手机、换浏览器或换链接时，把存档码带过去就能接着玩。清理浏览器数据会删掉存档，重要的进度留一份码。</p><div class="row"><button class="btn p" data-sv="copy">复制当前进度的存档码</button></div>${codeBox()}<div class="row" style="margin-top:22px"><button class="btn" data-sv="home">保存并回到主页</button></div>`;
     }
   };
   function achGrid() { const a = new Set([...(store.get(AK) || []), ...(S?.ach || [])]); return `<div class="achs">${Object.entries(ACH).map(([k, [n, d]]) => `<div class="${a.has(k) ? 'on' : ''}"><b>${a.has(k) ? n : '未解锁'}</b>${a.has(k) ? d : d.replace(/[^，。 ]/g, (c, i) => i < 2 ? c : '·').slice(0, 9)}</div>`).join('')}</div>`; }
@@ -133,7 +176,7 @@
     if (s.kind !== 'idea') h += `<div class="chs${one ? ' one' : ''}">${s.ch.map((c, i) => `<button class="ch" data-ch="${i}"><kbd>${i + 1}</kbd><span>${c.tag ? `<em>${c.tag}</em>` : ''}${esc(c.t)}${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</span></button>`).join('')}</div>`;
     if (s.free && sample) h += `<div class="free"><p>${s.kind === 'chat' ? '想说什么就说什么，后果自负。' : '不想选？自己组织语言，由 Claude 现场扮演对方。'}</p><form id="ff"><input id="say" maxlength="160" autocomplete="off" placeholder="输入你的话术" aria-label="输入你的话术"><button class="btn p">说</button></form><p id="fs" role="status"></p></div>`;
     const c = $('#card'); c.innerHTML = h; $('#dlg').hidden = false; c.scrollTop = 0; c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; c.focus({ preventScroll: true });
-    if (s.kind === 'end') { store.set(BK, Math.max(store.get(BK) || 0, s.days)); store.del(KEY); store.set(AK, [...new Set([...(store.get(AK) || []), ...S.ach])]); }
+    if (s.kind === 'end') { store.set(BK, Math.max(store.get(BK) || 0, s.days)); SV.drop(); store.set(AK, [...new Set([...(store.get(AK) || []), ...S.ach])]); }
   }
   function endCard() {
     const n = S.cnt;
@@ -172,16 +215,17 @@
     $('#badge').innerHTML = `<svg class="lan" viewBox="0 0 170 176"><path d="M20 0L76 150H94L150 0H126L85 118 44 0Z" fill="${c.c}"/><path d="M85 118L94 150H76Z" fill="#0000002e"/><rect x="72" y="146" width="26" height="22" rx="5" fill="#d8ddf2"/><rect x="78" y="160" width="14" height="14" rx="3" fill="#8d97c4"/></svg><div class="bd"><div class="top" style="background:${c.c}"><span>${c.n}</span></div>${face({ ...LOOKS[pickd.look], top: r.c }, 1, { lan: c.c }).replace('<svg', '<svg class="f"')}<b class="n">${esc(pickd.name || '小王')}</b><p>${r.n}，${c.lv[0]}</p><p>${c.city}，${b.n}，${b.age} 岁</p></div>`;
   }
   function form() {
-    const best = store.get(BK), sv = store.get(KEY), O = (g, k, h) => `<button class="opt" role="radio" data-p="${g}" data-v="${k}" aria-checked="${pickd[g] === k}">${h}</button>`;
-    $('#reg').innerHTML = (sv?.v === 1 ? `<section><button class="cta" data-m="cont">继续上班</button><p class="how" style="margin-top:8px">${esc(sv.name)}，${COS[sv.co].n}${ROLES[sv.role].n}，${COS[sv.co].lv[sv.lvl]}，第 ${sv.cyc + 1} 个半年</p></section>` : '') +
+    const best = store.get(BK), sv = SV.auto(), l = sv && SV.line(sv), O = (g, k, h) => `<button class="opt" role="radio" data-p="${g}" data-v="${k}" aria-checked="${pickd[g] === k}">${h}</button>`;
+    $('#reg').innerHTML = (sv ? `<section><button class="cta" data-m="cont">继续上班</button><p class="how" style="margin-top:8px">${esc(l[0])}<br>${esc(l[1])}</p></section>` : '') +
+      `<section><h2>存档</h2>${SV.list().some(Boolean) ? slots() : '<p class="how">还没有手动存档。进游戏后点“存档”，可以存 3 份。</p>'}${codeBox()}</section>` +
       `${best ? `<p class="how" style="margin-bottom:18px">你的最长纪录：坚持了 ${best} 天。</p>` : ''}<section><h2>去哪家</h2><div class="opts" role="radiogroup" aria-label="公司">${Object.entries(COS).map(([k, c]) => O('co', k, `<b>${c.n}</b><span>${c.d}</span><small>${c.perk}</small>`)).join('')}</div></section>` +
       `<section><h2>做什么</h2><div class="opts" role="radiogroup" aria-label="岗位">${Object.entries(ROLES).map(([k, r]) => O('role', k, `<b>${r.n}</b><span>${r.d}</span><small>${r.perk}</small>`)).join('')}</div></section>` +
       `<section><h2>你是谁</h2><div class="opts t3" role="radiogroup" aria-label="背景">${Object.entries(BGS).map(([k, b]) => O('bg', k, `<b>${b.n}</b><span>${b.d}</span>`)).join('')}</div></section>` +
-      `<section><h2>工牌照片和名字</h2><div class="looks" role="radiogroup" aria-label="形象">${LOOKS.map((l, i) => `<button role="radio" data-p="look" data-v="${i}" aria-checked="${pickd.look === i}" aria-label="形象 ${i + 1}">${face({ ...l, top: ROLES[pickd.role].c })}</button>`).join('')}</div><div class="row"><input id="name" maxlength="6" placeholder="小王" aria-label="名字" value="${esc(pickd.name)}"><button class="cta" data-m="new">领工牌，入职</button></div></section>` +
+      `<section><h2>工牌照片和名字</h2><div class="looks" role="radiogroup" aria-label="形象">${LOOKS.map((l, i) => `<button role="radio" data-p="look" data-v="${i}" aria-checked="${pickd.look === i}" aria-label="形象 ${i + 1}">${face({ ...l, top: ROLES[pickd.role].c })}</button>`).join('')}</div><div class="row"><input id="name" maxlength="6" placeholder="小王" aria-label="名字" value="${esc(pickd.name)}"><button class="cta" data-m="new">${arm === 'new' ? '再点一次，覆盖旧进度' : '领工牌，入职'}</button></div></section>` +
       `<section class="how"><h2>怎么玩</h2>${HOW}</section><section><h2>成就</h2>${achGrid()}</section><p class="how">公司、人物和情节都是虚构的讽刺创作，如有雷同，说明大家都一样。</p>`;
     badge();
   }
-  const HOW = '<ul><li>半年一个绩效周期，浓缩成 8 个关键工作日。每天在园区里走动、干活、开会、回消息，时间和精力都有限。</li><li>想拿高绩效要造增量：打听风向，回工位拼增量点，说服业务方，催权限，抢排期，开发，等数据。任何一步都可能黄掉。</li><li>每个业务方吃的话术不一样，去茶水间、食堂打听，能少挨很多骂。</li><li>绩效是强制排名。攒够两次 M+ 参加晋升答辩，升级后开始带人，也要给别人打低绩效。连续两次 M- 会被请进小会议室。</li><li>心态或发量归零会出事。准点下班有代价，不下班也有。</li><li>前半年是试用期，要过 landing 沟通和转正答辩，过不了就得走。</li><li>你会一点点变得不像自己。任何时候都可以离职，看看你能坚持多少天。</li><li>点地图或地名走路，方向键和 WASD 也行；对话里按数字键选择。</li></ul>';
+  const HOW = '<ul><li>半年一个绩效周期，浓缩成 8 个关键工作日。每天在园区里走动、干活、开会、回消息，时间和精力都有限。</li><li>想拿高绩效要造增量：打听风向，回工位拼增量点，说服业务方，催权限，抢排期，开发，等数据。任何一步都可能黄掉。</li><li>每个业务方吃的话术不一样，去茶水间、食堂打听，能少挨很多骂。</li><li>绩效是强制排名。攒够两次 M+ 参加晋升答辩，升级后开始带人，也要给别人打低绩效。连续两次 M- 会被请进小会议室。</li><li>心态或发量归零会出事。准点下班有代价，不下班也有。</li><li>前半年是试用期，要过 landing 沟通和转正答辩，过不了就得走。</li><li>你会一点点变得不像自己。任何时候都可以离职，看看你能坚持多少天。</li><li>进度自动保存，也可以在“存档”里手动存 3 份，或用存档码换设备接着玩。</li><li>点地图或地名走路，方向键和 WASD 也行；对话里按数字键选择。</li></ul>';
   function begin(save) {
     $('#start').hidden = true; $('#app').hidden = false; day = ''; last = null; tab = 'act';
     if (!ready) { World.init($('#map'), { arrive, zone(z) { S.loc = z; last = null; if (tab !== 'im') tab = 'act'; marks(); panel(); } }); ready = true; }
@@ -202,7 +246,7 @@
 
   // ————— 输入 —————
   document.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+    const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset; was = arm; arm = '';
     if (d.p) { pickd[d.p] = d.p === 'look' ? +d.v : d.v; const y = $('#start').scrollTop; form(); $('#start').scrollTop = y; $(`[data-p="${d.p}"][data-v="${d.v}"]`)?.focus({ preventScroll: true }); }
     else if (d.ch !== undefined) choose(+d.ch);
     else if (d.act !== undefined && !cur) { const a = acts[+d.act]; if (a && !a.no) handle(a.f()); }
@@ -211,13 +255,14 @@
     else if (d.im && !cur) { const r = imReply(d.im, +d.c); if (r) { fly(r.chips); last = r; const t = tab; handle(null); if (!cur) { tab = t; panel(); } } }
     else if (d.card) { b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); cur['p' + d.card] = cur[d.card][+d.i]; const { pa, pb, pc } = cur; $('#prev').textContent = pa && pb && pc ? `以${pa}为抓手，打透${pb[0]}场景，撬动${pc}。` : '选三张便利贴，拼一个增量点。'; $('#mk').disabled = !(pa && pb && pc); }
     else if (b.id === 'mk') handle(cur.done(cur.pa, cur.pb, cur.pc));
-    else if (d.m === 'new') begin(); else if (d.m === 'cont') begin(store.get(KEY)); else if (d.m === 'copy') copy();
+    else if (d.sv) saveAct(d.sv, +d.i);
+    else if (d.m === 'new') { if (!SV.auto() || ask('new')) begin(); } else if (d.m === 'cont') load(SV.auto(), '接着上班'); else if (d.m === 'copy') copy();
     else if (d.m === 'how') info('怎么玩', `<div class="how" style="color:inherit">${HOW}</div><div class="chs one"><button class="ch" data-ch="0"><span>回去</span></button></div>`);
-    else if (d.m === 'reset') info('重新开始？', '<p class="txt">当前这份工作的进度会清空，成就保留。</p><div class="row"><button class="btn p" data-m="reset2">确定，重新投胎</button><button class="btn" data-ch="0">接着上班</button></div>');
+    else if (d.m === 'reset') info('重新开始？', '<p class="txt">当前这份工作的进度会清空，成就和手动存档保留。</p><div class="row"><button class="btn p" data-m="reset2">确定，重新投胎</button><button class="btn" data-ch="0">接着上班</button></div>');
     else if (d.m === 'reset2') handle('restart');
   });
   document.addEventListener('submit', e => { e.preventDefault(); const v = $('#say')?.value.trim(); if (v && !busy) speak(v); });
-  document.addEventListener('input', e => { if (e.target.id === 'name') { pickd.name = e.target.value; badge(); } });
+  document.addEventListener('input', e => { if (e.target.id === 'name') { pickd.name = e.target.value; badge(); } else if (e.target.id === 'code') codeIn = e.target.value; });
   document.addEventListener('keydown', e => {
     if (!cur || $('#dlg').hidden || /INPUT/.test(document.activeElement?.tagName) || e.metaKey || e.ctrlKey) return;
     if (/^[1-9]$/.test(e.key) && cur.kind !== 'idea' && cur.ch[+e.key - 1]) { e.preventDefault(); choose(+e.key - 1); }

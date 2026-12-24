@@ -37,7 +37,7 @@ h1,h2,h3,p{margin:0}
 .fly{position:absolute;pointer-events:none;font-weight:700;font-size:14px;padding:2px 9px;border-radius:12px;background:#fff;color:#0b7a4b;white-space:nowrap;transform:translate(-50%,0);animation:fly 1.7s ease-out forwards}.fly.b{color:#c92f1a}
 @keyframes fly{to{transform:translate(-50%,-64px);opacity:0}}
 #side{display:flex;flex-direction:column;background:var(--paper);border-radius:14px;overflow:hidden}
-#tabs{display:grid;grid-template-columns:repeat(5,1fr);background:var(--soft);flex:none}
+#tabs{display:grid;grid-template-columns:repeat(6,1fr);background:var(--soft);flex:none}
 #tabs button{min-height:46px;text-align:center;font-weight:600;font-size:15px;color:var(--dim);position:relative;padding:0}
 #tabs button[aria-selected=true]{background:var(--paper);color:var(--ink);box-shadow:inset 0 3px var(--blue)}
 #tabs i{position:absolute;top:5px;right:4px;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font:700 12px/18px sans-serif;text-align:center;padding:0 4px}
@@ -116,6 +116,9 @@ h1,h2,h3,p{margin:0}
 .looks{display:flex;gap:9px;flex-wrap:wrap}.looks button{padding:0;border-radius:14px;overflow:hidden;width:66px;height:66px;border:3px solid transparent}.looks button[aria-checked=true]{border-color:var(--yel)}.looks svg{width:100%;height:100%;display:block}
 #name{min-height:50px;width:min(260px,100%);border-radius:12px;border:0;background:#fff;color:#14183a;padding:0 15px;font-size:18px}
 .cta{min-height:58px;padding:8px 30px;border-radius:15px;background:var(--yel);color:#14183a;font-size:21px;font-weight:800;text-align:center}.cta.s{background:#ffffff26;color:#fff}
+.slots{display:grid;gap:9px}.slot{padding:11px 13px;border-radius:13px;background:var(--soft);line-height:1.5}.slot small{font-size:13.5px;color:var(--dim)}.slot .row{margin-top:8px}.slot .btn:not(.p):not(.y){background:var(--paper)}
+#code{flex:1 1 180px;min-width:0;min-height:44px;border-radius:11px;border:2px solid var(--line);background:var(--paper);color:var(--ink);padding:0 13px;font-size:16px}
+#start .slot{background:#ffffff1c}#start .slot small{color:#dbe1ff}#start .btn:not(.y){background:#ffffff2e;color:#fff}#start #code{background:#fff;color:#14183a;border-color:#fff}
 .how{color:#dbe1ff;font-size:15px;line-height:1.75}.how li{margin-bottom:4px}.how ul{padding-inline-start:1.2em;margin:0}
 .achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.achs div{border-radius:11px;padding:9px 11px;background:#ffffff17;font-size:13.5px;color:#b9c4ff;line-height:1.4}.achs .on{background:var(--yel);color:#14183a}.achs b{display:block;font-size:15px}
 #panel .achs div,#card .achs div{background:var(--soft);color:var(--dim)}#panel .achs .on,#card .achs .on{background:var(--yel);color:#14183a}
@@ -133,6 +136,6 @@ h1,h2,h3,p{margin:0}
  #who svg{width:36px;height:36px}#stats{gap:7px}.st{font-size:13px}.st div{display:block}.st div b{display:block}
  #dlg{padding:0}#card{border-radius:18px 18px 0 0;margin:0;padding:15px 15px max(16px,env(safe-area-inset-bottom));max-height:88%}
  .head{gap:12px}.head>svg{width:76px;height:76px}#card h2{font-size:20px}.txt{font-size:16px}.cards{gap:7px}.cards button{font-size:14px;padding:8px}.rk{grid-template-columns:32px 3.8em minmax(0,1fr) 3.4em}.rk svg{width:32px;height:32px}
- #tabs button{font-size:14px}#go{padding-top:14px}
+ #tabs button{font-size:14px}#tabs i{top:3px;right:1px;min-width:16px;height:16px;font-size:11px;line-height:16px}#go{padding-top:14px}
 }
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
